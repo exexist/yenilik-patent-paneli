@@ -86,7 +86,7 @@
     contracts: [],
     users: [],
     currentUser: null,
-    settings: { theme: 'light', animations: true, readAlerts: [], desktopNotif: false, harcRemindDays: 7, contractRemindDays: 30, lastNotified: {}, importUpdate: true, rememberMe: false },
+    settings: { theme: 'light', animations: true, readAlerts: [], desktopNotif: false, harcRemindDays: 7, contractRemindDays: 30, lastNotified: {}, importUpdate: true, rememberMe: false, cloudMigrated: false },
     filters: { durum: '', odeme: '', borc: '', sure: '', search: '' },
     harcFilter: '',
     sort: { key: 'createdAt', dir: 'desc' },
@@ -171,6 +171,12 @@
       snapshot.forEach(d => { docs[d.id] = { id: d.id, ...d.data() }; });
       cloud.cache = docs;
       if (cloud.writing) return;
+      if (!Object.keys(docs).length && state.contracts.length && !state.settings.cloudMigrated) {
+        state.settings.cloudMigrated = true;
+        saveSettings();
+        cloudPersist();
+        return;
+      }
       state.contracts = Object.values(docs).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
       renderAll();
     }, err => toast('error', 'Bulut okunamadı', err.message));
