@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Yenilik Patent - Sözleşme ve Başvuru Yönetim Paneli" />
+  <title>Yenilik Patent Yönetim Paneli</title>
+  <link rel="icon" type="image/svg+xml" href="logo-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ======================= YÜKLEME EKRANI ======================= -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader__logo">
+      <img class="loader__img" src="logo.svg" alt="Yenilik Patent" />
+      <div class="loader__spinner"></div>
+    </div>
+    <p>Yenilik Patent yükleniyor...</p>
+  </div>
+
+  <!-- ======================= GİRİŞ EKRANI ======================= -->
+  <div class="login-screen" id="loginScreen" hidden>
+    <div class="login-card">
+      <img class="login-logo" src="logo.svg" alt="Yenilik Patent" />
+      <h1>Yenilik Patent</h1>
+      <p>Yönetim Paneline giriş yapın</p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginUser">Kullanıcı Adı</label>
+          <input type="text" id="loginUser" placeholder="Örn. Onur" required autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Şifre</label>
+          <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password" />
+        </div>
+        <label class="remember-me"><input type="checkbox" id="rememberMe" /> <span>Beni hatırla (bu tarayıcıda oturum açık kalsın)</span></label>
+        <p class="login-error" id="loginError" hidden></p>
+        <button type="submit" class="btn btn--primary login-submit">🔐 Giriş Yap</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================= UYGULAMA İSKELETİ ======================= -->
+  <div class="app" id="app">
+    <!-- ---------- KENAR ÇUBUĞU (SIDEBAR) ---------- -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
+        <img class="brand__logo" src="logo-mark.svg" alt="Yenilik Patent" />
+        <div class="brand__text">
+          <strong>Yenilik Patent</strong>
+          <span>Yönetim Paneli</span>
+        </div>
+      </div>
+
+      <nav class="sidebar__nav" aria-label="Ana menü">
+        <p class="nav__label">MENÜ</p>
+        <button class="nav__item active" data-view="dashboard">
+          <span class="nav__icon">
+            <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
+          </span>
+          <span>Genel Bakış</span>
+        </button>
+        <button class="nav__item" data-view="contracts">
+          <span class="nav__icon">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+          </span>
+          <span>Sözleşmeler</span>
+          <span class="nav__count" id="navCount">0</span>
+        </button>
+        <button class="nav__item" data-view="reports">
+          <span class="nav__icon">
+            <svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5V9.2zM10.6 5h3v14h-3V5zm5.6 8h3v6h-3v-6z"/></svg>
+          </span>
+          <span>Raporlar</span>
+        </button>
+
+        <button class="nav__item" data-view="finance">
+          <span class="nav__icon">
+            <svg viewBox="0 0 24 24"><path d="M12 1v22c-4.5-1.2-8-5.2-8-9.8 0-2.5.9-4.8 2.4-6.6L12 10V3.1c0-.9.9-1.5 1.7-1.1zM13.5 6.2V21c4.3-1.3 7.5-5.3 7.5-9.9 0-2.2-.7-4.2-1.9-5.8l-5.6 2.6z"/></svg>
+          </span>
+          <span>Gelir & Ödeme</span>
+        </button>
+        <button class="nav__item" data-view="harc">
+          <span class="nav__icon">
+            <svg viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 2.13 7 3.11V11c0 4.52-2.98 8.69-7 9.87-4.02-1.18-7-5.35-7-9.87V6.24l7-3.11zM11 7h2v6h-2V7zm0 8h2v2h-2v-2z"/></svg>
+          </span>
+          <span>Harç Takibi</span>
+          <span class="nav__count" id="harcCount">0</span>
+        </button>
+
+        <p class="nav__label nav__label--gap">ARAÇLAR</p>
+        <button class="nav__item" data-view="guide">
+          <span class="nav__icon">
+            <svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6v10a3 3 0 0 1 3-3h9V9a6 6 0 0 0-6-6zm-4.9 1.4A6 6 0 0 1 18 9v7h-9a5 5 0 0 0-4 2V9c0-1.7.8-3.2 2.1-4.6zM6 20a3 3 0 0 0 3 3h9v-2H9a3 3 0 0 1-3-3v-2H6v4z"/></svg>
+          </span>
+          <span>Kullanım Kılavuzu</span>
+        </button>
+        <button class="nav__item" data-view="settings" data-perm="admin">
+          <span class="nav__icon">
+            <svg viewBox="0 0 24 24"><path d="M19.14 12.94a7.5 7.5 0 0 0 .05-.94 7.5 7.5 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.7 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.42.34.68.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.26.12.54.02.68-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.06-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+          </span>
+          <span>Ayarlar</span>
+        </button>
+      </nav>
+
+      <div class="sidebar__footer">
+        <div class="sidebar__tip">
+          <span class="tip__icon">💡</span>
+          <div>
+            <strong>İpucu</strong>
+            <p>Yeni sözleşme eklemek için sağ üstteki <b>+ Yeni Sözleşme</b> butonunu kullanın.</p>
+          </div>
+        </div>
+        <div class="sidebar__user">
+          <div class="user__avatar"><img src="logo-mark.svg" alt="" /></div>
+          <div class="user__info">
+            <strong id="currentUserName">Yenilik Patent</strong>
+            <span id="currentUserRole">Yönetici Hesabı</span>
+          </div>
+          <button class="icon-btn logout-btn" id="logoutBtn" title="Çıkış yap" aria-label="Çıkış yap">
+            <svg viewBox="0 0 24 24"><path d="M10 17l1.41-1.41L8.83 13H20v-2H8.83l2.58-2.59L10 7l-5 5 5 5zm9-13h-6V2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-6v-2h6V4z"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <!-- ---------- ANA İÇERİK ---------- -->
+    <main class="main">
+      <!-- Üst bar -->
+      <header class="topbar">
+        <button class="icon-btn menu-toggle" id="menuToggle" aria-label="Menüyü aç/kapat">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+        </button>
+        <div class="topbar__title">
+          <h1 id="pageTitle">Genel Bakış</h1>
+          <p id="pageSubtitle">Sözleşmelerinizin güncel durumu</p>
+        </div>
+        <div class="topbar__actions">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+            <input type="text" id="globalSearch" placeholder="Marka veya başvuru no ara..." aria-label="Genel arama" />
+          </div>
+          <!-- Süre bildirimleri -->
+          <div class="notification-wrap">
+            <button class="icon-btn notification-btn" id="notificationBtn" aria-label="Bildirimler" title="Sözleşme bildirimleri" aria-expanded="false">
+              <svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5a6 6 0 0 0-5-5.91V4a1 1 0 1 0-2 0v1.09A6 6 0 0 0 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6a4 4 0 0 1 8 0v6z"/></svg>
+              <span class="notification-badge" id="notificationBadge" hidden>0</span>
+            </button>
+            <div class="notification-panel" id="notificationPanel" hidden>
+              <div class="notification-panel__head">
+                <div>
+                  <h3>Bildirimler</h3>
+                  <p>Sözleşme süre uyarıları</p>
+                </div>
+                <button class="text-btn" id="markReadBtn">Okundu işaretle</button>
+              </div>
+              <div class="notification-panel__body" id="notificationList"></div>
+              <div class="notification-panel__foot">
+                <button class="text-btn" id="goContractsBtn">Tüm sözleşmeleri gör →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Instagram -->
+          <a class="instagram-btn" href="https://www.instagram.com/yenilikpatent/" target="_blank" rel="noopener noreferrer" aria-label="Instagram: @yenilikpatent" title="Instagram'da bizi takip edin">
+            <svg viewBox="0 0 24 24"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.43.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.43.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41-.56-.22-.96-.48-1.38-.9-.42-.42-.68-.82-.9-1.38-.16-.43-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.43-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zM12 7.43a4.57 4.57 0 1 0 0 9.14 4.57 4.57 0 0 0 0-9.14zm0 7.54a2.97 2.97 0 1 1 0-5.94 2.97 2.97 0 0 1 0 5.94zm5.84-7.71a1.07 1.07 0 1 0 0-2.13 1.07 1.07 0 0 0 0 2.13z"/></svg>
+            <span>Instagram</span>
+          </a>
+
+          <button class="theme-toggle icon-btn" id="themeToggle" aria-label="Tema değiştir" title="Tema değiştir">
+            <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5h2v3h-2V2zm0 19h2v3h-2v-3zM2 11h3v2H2v-2zm19 0h-2v2h2v-2zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zm13.1 13.1 1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zM5.6 19.8l-1.4-1.4 2.1-2.1 1.4 1.4-2.1 2.1zM18.7 6.7l-1.4-1.4 2.1-2.1 1.4 1.4-2.1 2.1z"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+          </button>
+          <button class="btn btn--primary" id="addBtnTop" data-perm="write">
+            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            Yeni Sözleşme
+          </button>
+        </div>
+      </header>
+
+      <div class="content" id="content">
+        <!-- ======================= GÖRÜNÜM: GENEL BAKIŞ ======================= -->
+        <section class="view active" id="view-dashboard">
+          <!-- İstatistik kartları -->
+          <div class="stats-grid" id="statsGrid">
+            <article class="stat-card stat-card--blue" data-animate="1">
+              <div class="stat-card__icon">
+                <svg viewBox="0 0 24 24"><path d="M20 6h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-6 0h-4V4h4v2z"/></svg>
+              </div>
+              <div class="stat-card__body">
+                <span class="stat-card__label">Toplam Sözleşme</span>
+                <strong class="stat-card__value" data-count="total">0</strong>
+                <span class="stat-card__hint">Tüm kayıtlar</span>
+              </div>
+              <span class="stat-card__spark">◆◆◆◇◇</span>
+            </article>
+
+            <article class="stat-card stat-card--orange" data-animate="2">
+              <div class="stat-card__icon">
+                <svg viewBox="0 0 24 24"><path d="M12 2 1 21h22L12 2zm0 4.5L19.5 19h-15L12 6.5zM11 10h2v5h-2v-5zm0 6h2v2h-2v-2z"/></svg>
+              </div>
+              <div class="stat-card__body">
+                <span class="stat-card__label">Başvuruda</span>
+                <strong class="stat-card__value" data-count="başvuruda">0</strong>
+                <span class="stat-card__hint">İşlem bekleyen</span>
+              </div>
+              <span class="stat-card__spark">◇◆◇◆◇</span>
+            </article>
+
+            <article class="stat-card stat-card--green" data-animate="3">
+              <div class="stat-card__icon">
+                <svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+              </div>
+              <div class="stat-card__body">
+                <span class="stat-card__label">Tamamlanan</span>
+                <strong class="stat-card__value" data-count="tamamlanan">0</strong>
+                <span class="stat-card__hint">Sonuçlanan işler</span>
+              </div>
+              <span class="stat-card__spark">◆◆◆◆◇</span>
+            </article>
+
+            <article class="stat-card stat-card--purple" data-animate="4">
+              <div class="stat-card__icon">
+                <svg viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 2.13 7 3.11V11c0 4.52-2.98 8.69-7 9.87-4.02-1.18-7-5.35-7-9.87V6.24l7-3.11z"/></svg>
+              </div>
+              <div class="stat-card__body">
+                <span class="stat-card__label">Kontrolde</span>
+                <strong class="stat-card__value" data-count="kontrolde">0</strong>
+                <span class="stat-card__hint">İnceleme aşamasında</span>
+              </div>
+              <span class="stat-card__spark">◆◇◆◇◆</span>
+            </article>
+          </div>
+
+          <!-- İkinci istatistik satırı (ödeme & borç) -->
+          <div class="mini-stats" data-animate="5">
+            <div class="mini-stat mini-stat--paid">
+              <div class="mini-stat__icon">₺</div>
+              <div><strong data-count="ödemeAlındı">0</strong><span>Ödemesi Alınan</span></div>
+            </div>
+            <div class="mini-stat mini-stat--unpaid">
+              <div class="mini-stat__icon">₺</div>
+              <div><strong data-count="ödemeAlınmadı">0</strong><span>Ödemesi Alınmayan</span></div>
+            </div>
+            <div class="mini-stat mini-stat--debt">
+              <div class="mini-stat__icon">!</div>
+              <div><strong data-count="borçlu">0</strong><span>Borçlu</span></div>
+            </div>
+            <div class="mini-stat mini-stat--nodebt">
+              <div class="mini-stat__icon">✓</div>
+              <div><strong data-count="borçluDeğil">0</strong><span>Borcu Olmayan</span></div>
+            </div>
+          </div>
+
+          <!-- MARKA ARAŞTIRMA -->
+          <article class="brand-research" data-animate="6">
+            <div class="brand-research__content">
+              <span class="brand-research__tag">🔎 MARKA ARAŞTIRMA SİSTEMİ</span>
+              <h2>Markanızı sorgulayın, hakkınızı güvence altına alın</h2>
+              <p>Türk Patent ve Marka Kurumu veritabanında markanızın daha önce tescil edilip edilmediğini anında kontrol edin.</p>
+            </div>
+            <a class="mega-btn" href="https://www.turkpatent.gov.tr/arastirma-yap" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+              MARKA ARAŞTIR
+              <span class="mega-btn__arrow">↗</span>
+            </a>
+          </article>
+
+          <!-- Sözleşme süre uyarıları -->
+          <article class="panel panel--alerts" id="alertsPanel" data-animate="6">
+            <div class="panel__head">
+              <div>
+                <h2>⏰ Sözleşme Süre Uyarıları</h2>
+                <p>Süresi dolan ve yenilemesine az kalan sözleşmeler</p>
+              </div>
+              <span class="badge badge--gray" id="alertCountBadge">0 uyarı</span>
+            </div>
+            <div class="alert-list" id="alertList"></div>
+          </article>
+
+          <!-- Grafik + son işlemler -->
+          <div class="dashboard-grid">
+            <article class="panel panel--chart" data-animate="7">
+              <div class="panel__head">
+                <div>
+                  <h2>Durum Dağılımı</h2>
+                  <p>Sözleşmelerin mevcut aşamaları</p>
+                </div>
+                <button class="icon-btn" id="refreshChart" title="Grafiği yenile">
+                  <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                </button>
+              </div>
+              <div class="chart" id="chart">
+                <div class="chart__row">
+                  <span class="chart__label">Başvuruda</span>
+                  <div class="chart__track"><div class="chart__bar bar--orange" data-bar="başvuruda"></div></div>
+                  <span class="chart__num" data-bar-num="başvuruda">0</span>
+                </div>
+                <div class="chart__row">
+                  <span class="chart__label">Tamamlanan</span>
+                  <div class="chart__track"><div class="chart__bar bar--green" data-bar="tamamlanan"></div></div>
+                  <span class="chart__num" data-bar-num="tamamlanan">0</span>
+                </div>
+                <div class="chart__row">
+                  <span class="chart__label">Kontrolde</span>
+                  <div class="chart__track"><div class="chart__bar bar--purple" data-bar="kontrolde"></div></div>
+                  <span class="chart__num" data-bar-num="kontrolde">0</span>
+                </div>
+                <div class="chart__row">
+                  <span class="chart__label">Ödeme Alınan</span>
+                  <div class="chart__track"><div class="chart__bar bar--blue" data-bar="ödemeAlındı"></div></div>
+                  <span class="chart__num" data-bar-num="ödemeAlındı">0</span>
+                </div>
+                <div class="chart__row">
+                  <span class="chart__label">Borçlu</span>
+                  <div class="chart__track"><div class="chart__bar bar--red" data-bar="borçlu"></div></div>
+                  <span class="chart__num" data-bar-num="borçlu">0</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel panel--recent" data-animate="8">
+              <div class="panel__head">
+                <div>
+                  <h2>Son Eklenen Sözleşmeler</h2>
+                  <p>En güncel 5 kayıt</p>
+                </div>
+                <button class="text-btn" id="viewAllBtn">Tümünü Gör →</button>
+              </div>
+              <div class="recent-list" id="recentList"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ======================= GÖRÜNÜM: SÖZLEŞMELER ======================= -->
+        <section class="view" id="view-contracts">
+          <article class="panel panel--table">
+            <div class="panel__head panel__head--wrap">
+              <div>
+                <h2>Sözleşme Listesi</h2>
+                <p><span id="listCount">0</span> kayıt listeleniyor</p>
+              </div>
+              <div class="table-tools">
+                <div class="filter-group" role="group" aria-label="Durum filtresi">
+                  <button class="filter-chip active" data-filter="durum" data-value="">Tümü</button>
+                  <button class="filter-chip" data-filter="durum" data-value="Başvuruda">Başvuruda</button>
+                  <button class="filter-chip" data-filter="durum" data-value="Tamamlanan">Tamamlanan</button>
+                  <button class="filter-chip" data-filter="durum" data-value="Kontrolde">Kontrolde</button>
+                </div>
+                <select class="select" id="paymentFilter" aria-label="Ödeme filtresi">
+                  <option value="">Tüm Ödemeler</option>
+                  <option value="Alındı">Ödemesi Alınan</option>
+                  <option value="Alınmadı">Ödemesi Alınmayan</option>
+                </select>
+                <select class="select" id="debtFilter" aria-label="Borç filtresi">
+                  <option value="">Tüm Borç Durumları</option>
+                  <option value="Borçlu">Borçlu</option>
+                  <option value="Borçlu Değil">Borçlu Değil</option>
+                </select>
+                <select class="select" id="expiryFilter" aria-label="Süre filtresi">
+                  <option value="">Tüm Süreler</option>
+                  <option value="expired">Süresi Dolanlar</option>
+                  <option value="soon">Bitmesine Az Kalanlar</option>
+                  <option value="renew">Yenileme Dönemi</option>
+                </select>
+                <button class="btn btn--outline csv-export-btn" id="csvExportQuick" title="Listeyi Excel/CSV indir">⬇ CSV</button>
+                <button class="btn btn--outline csv-export-btn" id="xlsxExportQuick" title="Listeyi Excel (.xlsx) indir">⬇ XLSX</button>
+              </div>
+            </div>
+
+            <div class="bulk-bar" id="contractBulkBar">
+              <label class="bulk-check"><input type="checkbox" id="selectAllContracts" /> <span>Tümünü seç</span></label>
+              <span class="bulk-count" id="contractSelectedCount">0 kayıt seçili</span>
+              <div class="bulk-actions">
+                <button class="btn btn--outline bulk-mini" id="bulkHarcBtn" data-perm="write">✅ Harç Onayla</button>
+                <button class="btn btn--outline bulk-mini" id="bulkDebtBtn" data-perm="write">💳 Borç Ödendi</button>
+                <button class="btn btn--outline bulk-mini" id="bulkCsvBtn">⬇ CSV</button>
+                <button class="btn btn--danger bulk-mini" id="bulkDeleteBtn" data-perm="admin">🗑 Sil</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table" id="contractTable">
+                <thead>
+                  <tr>
+                    <th class="th-check"></th>
+                    <th data-sort="markaAdi">Marka Adı <span class="sort-icon">↕</span></th>
+                    <th data-sort="basvuruNo">Başvuru No <span class="sort-icon">↕</span></th>
+                    <th data-sort="telefon">Telefon <span class="sort-icon">↕</span></th>
+                    <th data-sort="tarih">Tarih <span class="sort-icon">↕</span></th>
+                    <th data-sort="bitisTarihi">Süre <span class="sort-icon">↕</span></th>
+                    <th data-sort="harc">Harç <span class="sort-icon">↕</span></th>
+                    <th>Durum</th>
+                    <th>Ödeme</th>
+                    <th>Borç</th>
+                    <th>Notlar</th>
+                    <th class="th-actions">İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+              <div class="empty-state" id="emptyState" hidden>
+                <div class="empty-state__icon">📂</div>
+                <h3>Henüz sözleşme yok</h3>
+                <p>İlk sözleşmenizi ekleyerek başlayın.</p>
+                <button class="btn btn--primary" id="addBtnEmpty" data-perm="write">+ Yeni Sözleşme Ekle</button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ======================= GÖRÜNÜM: RAPORLAR ======================= -->
+        <section class="view" id="view-reports">
+          <div class="reports-grid">
+            <article class="panel" data-animate="1">
+              <div class="panel__head">
+                <div><h2>Aylık Başvuru Grafiği</h2><p>Son 6 ayın başvuru sayısı</p></div>
+              </div>
+              <div class="bar-chart" id="monthlyChart"></div>
+            </article>
+            <article class="panel" data-animate="2">
+              <div class="panel__head">
+                <div><h2>Ödeme Durumu</h2><p>Genel dağılım</p></div>
+              </div>
+              <div class="donut-wrap">
+                <div class="donut" id="paymentDonut"><span id="donutCenter">0</span><small>Toplam</small></div>
+                <div class="donut-legend" id="donutLegend"></div>
+              </div>
+            </article>
+          </div>
+          <article class="panel" data-animate="3">
+            <div class="panel__head">
+              <div><h2>Borçlu Sözleşmeler</h2><p>Ödemesi alınmayan ve borçlu kayıtlar</p></div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Marka Adı</th><th>Başvuru No</th><th>Tarih</th><th>Durum</th><th>Ödeme</th><th>Borç</th></tr></thead>
+                <tbody id="debtTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ======================= GÖRÜNÜM: GELİR & ÖDEME ======================= -->
+        <section class="view" id="view-finance">
+          <div class="mini-stats" data-animate="1">
+            <div class="mini-stat mini-stat--nodebt">
+              <div class="mini-stat__icon">₺</div>
+              <div><strong data-fin="toplam">0 ₺</strong><span>Toplam Sözleşme Bedeli</span></div>
+            </div>
+            <div class="mini-stat mini-stat--paid">
+              <div class="mini-stat__icon">✓</div>
+              <div><strong data-fin="odenen">0 ₺</strong><span>Tahsil Edilen</span></div>
+            </div>
+            <div class="mini-stat mini-stat--unpaid">
+              <div class="mini-stat__icon">₺</div>
+              <div><strong data-fin="odenmeyen">0 ₺</strong><span>Tahsil Edilmeyen</span></div>
+            </div>
+            <div class="mini-stat mini-stat--debt">
+              <div class="mini-stat__icon">!</div>
+              <div><strong data-fin="borc">0 ₺</strong><span>Borç Tutarı</span></div>
+            </div>
+          </div>
+
+          <div class="reports-grid">
+            <article class="panel" data-animate="2">
+              <div class="panel__head">
+                <div><h2>Aylık Gelir Takibi</h2><p>Son 6 ay · tahsil edilen / edilmeyen</p></div>
+              </div>
+              <div class="income-chart" id="incomeChart"></div>
+              <div class="income-legend">
+                <span><i style="background:var(--success)"></i> Tahsil Edilen</span>
+                <span><i style="background:var(--warning)"></i> Tahsil Edilmeyen</span>
+              </div>
+            </article>
+            <article class="panel" data-animate="3">
+              <div class="panel__head">
+                <div><h2>Tutar Dağılımı</h2><p>Ödeme durumuna göre</p></div>
+              </div>
+              <div class="donut-wrap">
+                <div class="donut donut--amount" id="amountDonut"><span id="amountDonutCenter">0 ₺</span><small>Toplam</small></div>
+                <div class="donut-legend" id="amountLegend"></div>
+              </div>
+            </article>
+          </div>
+
+          <article class="panel" data-animate="4">
+            <div class="panel__head">
+              <div><h2>Borç & Tahsilat Dökümü</h2><p>Borçlu veya ödemesi alınmayan sözleşmeler</p></div>
+              <span class="badge badge--red" id="debtTotalBadge">0 ₺</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Marka Adı</th><th>Başvuru No</th><th>Telefon</th><th>Tutar</th><th>Ödeme</th><th>Borç</th><th>İşlem</th></tr></thead>
+                <tbody id="financeTableBody"></tbody>
+              </table>
+              <div class="empty-state" id="financeEmpty" hidden>
+                <div class="empty-state__icon">💰</div>
+                <h3>Borç kaydı yok</h3>
+                <p>Tüm ödemeler tamamlandı. Tebrikler! 🎉</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ======================= GÖRÜNÜM: HARÇ TAKİBİ ======================= -->
+        <section class="view" id="view-harc">
+          <div class="mini-stats" data-animate="1">
+            <div class="mini-stat mini-stat--nodebt">
+              <div class="mini-stat__icon">₺</div>
+              <div><strong data-harc-count="toplam">0</strong><span>Toplam Sözleşme</span></div>
+            </div>
+            <div class="mini-stat mini-stat--paid">
+              <div class="mini-stat__icon">✓</div>
+              <div><strong data-harc-count="odendi">0</strong><span>Harç Ödenen</span></div>
+            </div>
+            <div class="mini-stat mini-stat--unpaid">
+              <div class="mini-stat__icon">!</div>
+              <div><strong data-harc-count="odenmedi">0</strong><span>Harç Ödenmeyen</span></div>
+            </div>
+            <div class="mini-stat mini-stat--debt">
+              <div class="mini-stat__icon">⏰</div>
+              <div><strong data-harc-count="yaklasan">0</strong><span>Son Ödeme Yaklaşan</span></div>
+            </div>
+          </div>
+
+          <article class="panel" data-animate="2">
+            <div class="panel__head"><div><h2>Harç Ödeme Bilgileri</h2><p>Harç durumunu ve son ödeme tarihini güncelleyin</p></div></div>
+            <form id="harcForm" class="harc-form">
+              <div class="field">
+                <label for="harcContract">Sözleşme</label>
+                <select id="harcContract" required>
+                  <option value="">Sözleşme seçin...</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="harcDurum">Harç Ödeme Durumu</label>
+                <select id="harcDurum" required>
+                  <option value="Ödenmedi">Harç Ödenmedi</option>
+                  <option value="Ödendi">Harç Ödendi</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="harcTarih">Harç Son Ödeme Tarihi</label>
+                <input type="date" id="harcTarih" required />
+              </div>
+              <button type="submit" class="btn btn--primary" data-perm="write">💾 Harç Bilgisini Kaydet</button>
+            </form>
+          </article>
+
+          <article class="panel" data-animate="3">
+            <div class="panel__head panel__head--wrap">
+              <div><h2>Harç Takip Listesi</h2><p>Başvuruda → Kontrolde → Tamamlanan akışı</p></div>
+              <div class="filter-group" role="group" aria-label="Harç filtresi">
+                <button class="filter-chip harc-chip active" data-harc-filter="">Tümü</button>
+                <button class="filter-chip harc-chip" data-harc-filter="Ödenmedi">Ödenmeyenler</button>
+                <button class="filter-chip harc-chip" data-harc-filter="Ödendi">Ödenenler</button>
+              </div>
+            </div>
+            <div class="bulk-bar">
+              <label class="bulk-check"><input type="checkbox" id="selectAllHarc" /> <span>Tümünü seç</span></label>
+              <span class="bulk-count" id="selectedCount">0 kayıt seçili</span>
+              <button class="btn btn--success bulk-wa" id="bulkWaBtn" data-perm="write">📢 Toplu WhatsApp Hatırlatması</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th class="th-check"></th><th>Marka Adı</th><th>Sektör</th><th>Sözleşme Durumu</th><th>Harç Durumu</th><th>Harç Son Ödeme</th><th>İşlem</th></tr></thead>
+                <tbody id="harcTableBody"></tbody>
+              </table>
+              <div class="empty-state" id="harcEmpty" hidden>
+                <div class="empty-state__icon">📄</div>
+                <h3>Kayıt bulunamadı</h3>
+                <p>Önce sözleşme ekleyin veya filtreyi değiştirin.</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ======================= GÖRÜNÜM: AYARLAR ======================= -->
+        <section class="view" id="view-settings">
+          <div class="settings-grid">
+            <article class="panel" data-animate="1" data-perm="admin">
+              <div class="panel__head"><div><h2>Veri Yönetimi</h2><p>Sözleşme verilerinizi yedekleyin veya geri yükleyin</p></div></div>
+              <div class="setting-row">
+                <div><strong>Verileri Dışa Aktar</strong><p>Tüm sözleşmeleri JSON dosyası olarak indirin.</p></div>
+                <button class="btn btn--outline" id="exportBtn">⬇ Dışa Aktar</button>
+              </div>
+              <div class="setting-row">
+                <div><strong>Verileri İçe Aktar</strong><p>Önceden kaydettiğiniz JSON dosyasını yükleyin.</p></div>
+                <button class="btn btn--outline" id="importBtn">⬆ İçe Aktar</button>
+                <input type="file" id="importFile" accept="application/json" hidden />
+              </div>
+              <div class="setting-row setting-row--danger">
+                <div><strong>Tüm Verileri Sil</strong><p>Bu işlem geri alınamaz.</p></div>
+                <button class="btn btn--danger" id="clearBtn">🗑 Tümünü Sil</button>
+              </div>
+            </article>
+            <article class="panel" data-animate="2">
+              <div class="panel__head"><div><h2>Görünüm</h2><p>Panel tercihleriniz</p></div></div>
+              <div class="setting-row">
+                <div><strong>Koyu Tema</strong><p>Gözlerinizi yormayan koyu görünüm.</p></div>
+                <label class="switch"><input type="checkbox" id="themeSwitch" /><span class="switch__slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div><strong>Animasyonlar</strong><p>Arayüz geçişlerini açıp kapatın.</p></div>
+                <label class="switch"><input type="checkbox" id="animSwitch" checked /><span class="switch__slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div><strong>Depolama Durumu</strong><p>Veriler tarayıcınızda yerel olarak saklanır.</p></div>
+                <span class="badge badge--green" id="storageBadge">Aktif</span>
+              </div>
+            </article>
+
+            <article class="panel" data-animate="3" id="usersPanel" data-perm="admin">
+              <div class="panel__head"><div><h2>Kullanıcılar & Yetkiler</h2><p>Yeni kullanıcı ekleyin, rollerini yönetin</p></div></div>
+              <form id="userForm" class="user-form">
+                <div class="field"><label for="newUserName">Ad Soyad</label><input type="text" id="newUserName" placeholder="Örn. Ayşe Yılmaz" required /></div>
+                <div class="field"><label for="newUserUsername">Kullanıcı Adı</label><input type="text" id="newUserUsername" placeholder="Örn. Onur" required /></div>
+                <div class="field"><label for="newUserPassword">Şifre</label><input type="text" id="newUserPassword" placeholder="En az 4 karakter" minlength="4" required /></div>
+                <div class="field">
+                  <label for="newUserRole">Rol</label>
+                  <select id="newUserRole">
+                    <option value="admin">Yönetici (Tüm yetkiler)</option>
+                    <option value="editor">Düzenleyici (Ekleme/Düzenleme)</option>
+                    <option value="viewer">Görüntüleyici (Salt okunur)</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn--primary">＋ Kullanıcı Ekle</button>
+              </form>
+              <div class="user-list" id="userList"></div>
+              <p class="setting-note">⚠️ Bu panel demo amaçlıdır; giriş bilgileri tarayıcıda saklanır. Gerçek kullanımda sunucu tarafı kimlik doğrulama gereklidir.</p>
+            </article>
+
+            <article class="panel" data-animate="4" id="csvPanel">
+              <div class="panel__head"><div><h2>Excel / CSV İşlemleri</h2><p>Sözleşmeleri toplu indirin veya yükleyin</p></div></div>
+              <div class="setting-row">
+                <div><strong>Tüm sözleşmeleri indir</strong><p>Excel ile uyumlu, noktalı virgülle ayrılmış CSV dosyası.</p></div>
+                <button class="btn btn--outline" id="csvExportAll">⬇ Tümünü İndir</button>
+              </div>
+              <div class="setting-row">
+                <div><strong>Filtrelenmiş listeyi indir</strong><p>Sözleşmeler sayfasındaki aktif filtreleri kullanır.</p></div>
+                <button class="btn btn--outline" id="csvExportFiltered">⬇ Filtreli İndir</button>
+              </div>
+              <div class="setting-row">
+                <div><strong>Excel dosyası olarak indir (.xlsx)</strong><p>CSV yerine doğrudan Excel çalışma kitabı oluşturur.</p></div>
+                <button class="btn btn--outline" id="xlsxExportAll">⬇ Tümünü XLSX İndir</button>
+                <button class="btn btn--outline" id="xlsxExportFiltered">⬇ Filtreli XLSX</button>
+              </div>
+              <div class="setting-row">
+                <div><strong>Tekrar yüklemede güncelle</strong><p>Aynı başvuru no/marka adı varsa yeni kayıt eklemek yerine mevcut kaydı günceller.</p></div>
+                <label class="switch"><input type="checkbox" id="dedupeSwitch" checked /><span class="switch__slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div><strong>Boş şablon indir</strong><p>Doğru sütunları görmek için örnek satırlı dosya.</p></div>
+                <button class="btn btn--outline" id="csvTemplate">📄 Şablon</button>
+              </div>
+              <div class="setting-row">
+                <div><strong>CSV'den içe aktar</strong><p>Aynı sütun başlıklarıyla hazırlanmış dosyayı yükleyin.</p></div>
+                <button class="btn btn--outline" id="csvImportBtn" data-perm="write">⬆ Dosya Yükle</button>
+                <input type="file" id="csvImportFile" accept=".csv,text/csv,text/plain" hidden />
+              </div>
+              <div class="setting-row">
+                <div><strong>Excel dosyasından yükle (.xlsx)</strong><p>CSV'ye çevirmeden doğrudan Excel dosyasını aktarın.</p></div>
+                <button class="btn btn--outline" id="xlsxImportBtn" data-perm="write">📊 Excel Yükle</button>
+                <input type="file" id="xlsxImportFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+              </div>
+              <div class="setting-row">
+                <div><strong>Metin olarak yedekle (.txt)</strong><p>Başka bilgisayara taşımak için okunabilir düz metin dosyası.</p></div>
+                <button class="btn btn--outline" id="txtExportBtn">📄 Metin İndir</button>
+              </div>
+              <div class="setting-row">
+                <div><strong>Metin dosyasından yükle</strong><p>Paneli bırakıp geri döndüğünüzde bu dosyayla geri yükleyin.</p></div>
+                <button class="btn btn--outline" id="txtImportBtn" data-perm="write">📄 Metin Yükle</button>
+                <input type="file" id="txtImportFile" accept=".txt,text/plain" hidden />
+              </div>
+              <div class="setting-row">
+                <div><strong>Tüm sözleşmeleri PDF olarak al</strong><p>Paneli kullanmayı bırakırken tüm kayıtları yazdırılabilir rapor olarak indirin.</p></div>
+                <button class="btn btn--outline" id="pdfAllBtn">🖨 Tümünü PDF Yap</button>
+              </div>
+              <p class="setting-note">CSV sütunları: Marka Adı; Başvuru No; Telefon; Adres; Sektör; Sözleşme Tarihi; Bitiş Tarihi; Durum; Harç Durumu; Harç Son Ödeme; Ödeme Durumu; Borç Durumu; Tutar; Notlar. Başvuru no ve telefon Excel'de metin olarak korunur (bilimsel gösterim olmaz).</p>
+            </article>
+
+            <article class="panel" data-animate="5" id="remindersPanel">
+              <div class="panel__head"><div><h2>Otomatik Hatırlatıcılar</h2><p>Harç ve sözleşme süreleri için uyarılar</p></div></div>
+              <div class="setting-row">
+                <div><strong>Masaüstü bildirimleri</strong><p>Tarayıcı izniyle otomatik uyarı göster.</p></div>
+                <label class="switch"><input type="checkbox" id="desktopNotifSwitch" /><span class="switch__slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div><strong>Harç hatırlatma süresi</strong><p>Son ödeme tarihinden kaç gün önce uyarılsın?</p></div>
+                <select class="select" id="harcRemindDays">
+                  <option value="1">1 gün önce</option>
+                  <option value="3">3 gün önce</option>
+                  <option value="7" selected>7 gün önce</option>
+                  <option value="14">14 gün önce</option>
+                  <option value="30">30 gün önce</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div><strong>Sözleşme bitiş hatırlaması</strong><p>Bitiş tarihinden kaç gün önce uyarılsın?</p></div>
+                <select class="select" id="contractRemindDays">
+                  <option value="7">7 gün önce</option>
+                  <option value="15">15 gün önce</option>
+                  <option value="30" selected>30 gün önce</option>
+                  <option value="60">60 gün önce</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div><strong>Bildirim durumu</strong><p>Tarayıcı izin durumu ve test.</p></div>
+                <div class="phone-cell"><span class="badge badge--gray" id="notifPermission">Kontrol ediliyor</span><button class="btn btn--outline" id="testNotifBtn">🔔 Test Et</button></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ======================= GÖRÜNÜM: KULLANIM KILAVUZU ======================= -->
+        <section class="view" id="view-guide">
+          <article class="guide-hero" data-animate="1">
+            <div class="guide-hero__text">
+              <span class="guide-tag">📖 YENİLİK PATENT · YÖNETİM PANELİ</span>
+              <h2>Kullanım Kılavuzu</h2>
+              <p>Bu sayfa paneldeki her şeyi sade bir dille anlatır. Bir işlemi yapamıyorsanız önce buraya bakın; büyük ihtimalle cevabı burada bulacaksınız.</p>
+            </div>
+            <div class="guide-hero__actions">
+              <div class="search-box guide-search">
+                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+                <input type="text" id="guideSearch" placeholder="Kılavuzda ara (örn. harç)..." aria-label="Kılavuzda ara" />
+              </div>
+              <button class="btn btn--outline" id="guidePrint">🖨 Kılavuzu Yazdır</button>
+            </div>
+          </article>
+
+          <article class="panel" data-animate="2">
+            <div class="panel__head"><div><h2>🚀 Başlangıç: İlk 5 Adım</h2><p>Paneli ilk kez kullanıyorsanız bu sırayı izleyin</p></div></div>
+            <div class="guide-steps" id="guideSteps">
+              <div class="guide-step"><span class="guide-step__num">1</span><div><strong>Giriş yapın</strong><p>Açılış ekranında kullanıcı adınızı ve şifrenizi yazın. Yöneticiler: <b>Onur</b> veya <b>Dilek</b>.</p></div></div>
+              <div class="guide-step"><span class="guide-step__num">2</span><div><strong>Yeni sözleşme ekleyin</strong><p>Sağ üstteki <b>+ Yeni Sözleşme</b> butonuna basın. Marka adı ve tarih zorunludur; telefon, adres, sektör ve harç bilgilerini de doldurun.</p></div></div>
+              <div class="guide-step"><span class="guide-step__num">3</span><div><strong>Harç bilgisini girin</strong><p><b>Harç Takibi</b> sekmesinden harç ödenip ödenmediğini ve son ödeme tarihini yazın. Harç "Ödenmedi" ise onay butonu görünmez.</p></div></div>
+              <div class="guide-step"><span class="guide-step__num">4</span><div><strong>İki aşamada onaylayın</strong><p>Harç ödenince <b>Onayla → Kontrolde</b>, kontrol tamamlanınca <b>Onayla → Tamamlanan</b> butonuna basın.</p></div></div>
+              <div class="guide-step"><span class="guide-step__num">5</span><div><strong>Takip edin</strong><p>Ana ekrandaki uyarılar, çan ikonundaki bildirimler ve Harç Takibi listesi size hangi işlerin beklediğini gösterir.</p></div></div>
+            </div>
+          </article>
+
+          <article class="panel" data-animate="3">
+            <div class="panel__head"><div><h2>🔄 Sözleşme Akışı Nasıl İşler?</h2><p>Basit kural: harç ödenmeden iş tamamlanmaz</p></div></div>
+            <div class="guide-flow">
+              <div class="flow-box flow-box--start"><strong>Başvuruda</strong><span>Yeni sözleşmeler burada açılır.</span></div>
+              <span class="flow-arrow">➜</span>
+              <div class="flow-box flow-box--check"><strong>Kontrolde</strong><span>Harç "Ödendi" yapılıp onaylanınca buraya geçilir.</span></div>
+              <span class="flow-arrow">➜</span>
+              <div class="flow-box flow-box--done"><strong>Tamamlanan</strong><span>Kontrol onayı verilince iş tamamlanır.</span></div>
+            </div>
+            <p class="guide-note">⚠️ Harç <b>Ödenmedi</b> ise onay butonu görünmez. Harç ödendi işaretlenmeden <b>Tamamlanan</b> seçilirse panel sizi <b>Kontrolde</b> bırakır.</p>
+          </article>
+
+          <div class="guide-grid" id="guideGrid">
+            <article class="panel guide-card" data-animate="4">
+              <div class="guide-card__icon">🏠</div><h3>Genel Bakış</h3>
+              <p>Panelin ana ekranı. Sayılar, durum dağılımı ve yaklaşan süre uyarıları burada.</p>
+              <ul>
+                <li>Top sözleşme, başvuruda, tamamlanan ve kontrolde sayılarını görün.</li>
+                <li>Ödemesi alınan/alınmayan ve borçlu sayılarını takip edin.</li>
+                <li><b>⏰ Sözleşme Süre Uyarıları</b> bölümü dolan ve yaklaşan süreleri listeler.</li>
+                <li><b>MARKA ARAŞTIR</b> butonu Türk Patent sitesini yeni sekmede açar.</li>
+              </ul>
+            </article>
+
+            <article class="panel guide-card" data-animate="5">
+              <div class="guide-card__icon">📄</div><h3>Sözleşmeler</h3>
+              <p>Tüm kayıtların listesi. Ekleme, düzenleme, silme ve hızlı işlemler burada.</p>
+              <ul>
+                <li><b>+ Yeni Sözleşme:</b> Yeni kayıt açar (yeni kayıtlar otomatik Başvuruda başlar).</li>
+                <li><b>Göz (👁):</b> Detayları gösterir; sektör, adres, notlar burada görünür.</li>
+                <li><b>🖨 PDF:</b> Sözleşme bilgi formunu yazdırır / PDF kaydeder.</li>
+                <li><b>✅ / 💳:</b> Harç onayı ve borç ödeme işlemlerini tek tıkla yapar.</li>
+                <li><b>WhatsApp ikonu:</b> Marka sahibine hazır mesaj gönderir.</li>
+                <li><b>⧉ Kopyala:</b> Benzer sözleşmeyi yeni kayıt olarak açar; siz sadece kaydedin.</li>
+                <li><b>Form taslağı:</b> Yarıda bıraktığınız form otomatik saklanır; tekrar açtığınızda kaldığınız yerden devam edersiniz.</li>
+                <li><b>Tümünü seç:</b> Birden fazla kaydı seçip toplu harç onayı, borç ödeme, CSV indirme veya silme yapabilirsiniz.</li>
+                <li>Arama kutusu ve filtrelerle istediğiniz kaydı bulun.</li>
+              </ul>
+            </article>
+
+            <article class="panel guide-card" data-animate="6">
+              <div class="guide-card__icon">📊</div><h3>Raporlar</h3>
+              <p>Genel durumu grafiklerle gösterir.</p>
+              <ul>
+                <li>Aylık başvuru grafiği son 6 ayı gösterir.</li>
+                <li>Ödeme dağılımı halka grafiği alınan/alınmayan oranını verir.</li>
+                <li>Borçlu sözleşmeler tek listede toplanır.</li>
+              </ul>
+            </article>
+
+            <article class="panel guide-card" data-animate="7">
+              <div class="guide-card__icon">💰</div><h3>Gelir & Ödeme</h3>
+              <p>Para takibi. Sözleşme tutarlarını ve tahsilatı buradan yönetin.</p>
+              <ul>
+                <li>Toplam bedel, tahsil edilen, edilmeyen ve borç tutarı kartları.</li>
+                <li>Aylık gelir grafiği: yeşil tahsil edilen, turuncu bekleyen.</li>
+                <li><b>✓ Tahsil Edildi:</b> Ödemeyi alındı olarak işaretler.</li>
+                <li><b>💳 Borç Ödendi:</b> Borcu kapatır ve ödemeyi alındı yapar.</li>
+              </ul>
+            </article>
+
+            <article class="panel guide-card" data-animate="8">
+              <div class="guide-card__icon">🛡️</div><h3>Harç Takibi</h3>
+              <p>Harç ödemelerinin merkezi. En önemli kural burada uygulanır.</p>
+              <ul>
+                <li>Üstteki formdan sözleşme seçin, harç durumunu ve son ödeme tarihini girin.</li>
+                <li>Listede her satırın harç durumunu ve tarihini doğrudan değiştirebilirsiniz.</li>
+                <li>Harç <b>Ödenmedi</b> ise onay butonu görünmez; sözleşme <b>Başvuruda</b> bekler.</li>
+                <li><b>✅ Onayla:</b> Harç ödendiyse Başvuruda → Kontrolde, sonra Kontrolde → Tamamlanan yapar.</li>
+                <li>Kutuları işaretleyip <b>📢 Toplu WhatsApp Hatırlatması</b> gönderebilirsiniz.</li>
+              </ul>
+            </article>
+
+            <article class="panel guide-card" data-animate="9">
+              <div class="guide-card__icon">⚙️</div><h3>Ayarlar</h3>
+              <p>Yedekleme, kullanıcılar ve tercihler. (Sadece yöneticiler görür.)</p>
+              <ul>
+                <li><b>Veri Yönetimi:</b> JSON yedek indir, geri yükle veya tüm verileri sil.</li>
+                <li><b>Excel / CSV:</b> Listeyi CSV veya .xlsx olarak indir, şablon al, toplu sözleşme yükle.</li>
+                <li><b>Metin yedeği:</b> Tüm verileri .txt olarak indirip başka bilgisayarda geri yükle.</li>
+                <li><b>Tümünü PDF Yap:</b> Paneli bırakırken tüm sözleşmeleri tek PDF raporuna çevir.</li>
+                <li><b>Otomatik Hatırlatıcılar:</b> Masaüstü bildirimlerini ve kaç gün önce uyarılacağını ayarla.</li>
+                <li><b>Kullanıcılar:</b> Yeni kullanıcı ekle, rolünü belirle.</li>
+                <li><b>Görünüm:</b> Koyu tema ve animasyonları aç/kapat.</li>
+              </ul>
+            </article>
+          </div>
+
+          <article class="panel" data-animate="10">
+            <div class="panel__head"><div><h2>❓ Sık Sorulan Sorular</h2><p>Sorunuza cevabı burada bulabilirsiniz</p></div></div>
+            <div class="guide-faq" id="guideFaq">
+              <details><summary>Yeni sözleşme neden otomatik Kontrolde açılıyor?</summary><p>Çünkü harç ödemesi kontrol edilmeden iş tamamlanmış sayılmaz. Harç bilgisini girip onayladığınızda sözleşme Tamamlanan'a geçer.</p></details>
+              <details><summary>Harç ödenmeden Tamamlanan yapabilir miyim?</summary><p>Hayır. Formda Tamamlanan seçilse bile sistem sizi Kontrolde bırakır ve uyarı gösterir. Önce harç durumunu "Ödendi" yapıp onaylamanız gerekir.</p></details>
+              <details><summary>Verilerim kaybolur mu?</summary><p>Hayır. Tüm kayıtlar tarayıcınızda otomatik saklanır. Yine de düzenli olarak Ayarlar → Veri Yönetimi'nden JSON yedeği indirmenizi öneririz.</p></details>
+              <details><summary>WhatsApp mesajını değiştirebilir miyim?</summary><p>Mesajda marka adı ve giriş yapan kullanıcının adı otomatik yazılır. Metni değiştirmek için yazılım ayarlarında <code>waMessage</code> bölümü güncellenmelidir.</p></details>
+              <details><summary>Şifremi unuttum, ne yapmalıyım?</summary><p>Bu panel tarayıcıda çalıştığı için şifre sıfırlama e-postası gönderilmez. Yöneticiden kullanıcı hesabını silip yeniden eklemesini isteyin.</p></details>
+              <details><summary>Bir pencereyi nasıl kapatırım?</summary><p>Üstteki ✕ butonuna basın veya klavyeden <b>ESC</b> tuşuna basın.</p></details>
+              <details><summary>Bildirimler gelmiyor, neden?</summary><p>Ayarlar → Otomatik Hatırlatıcılar'dan masaüstü bildirimlerini açın ve tarayıcının izin sorusuna <b>İzin Ver</b> deyin. Ayrıca sekmenin açık olması gerekir.</p></details>
+            </div>
+          </article>
+
+          <div class="guide-empty" id="guideEmpty" hidden>🔎 Aramanızla eşleşen bir bölüm bulunamadı.</div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ======================= SÖZLEŞME EKLEME / DÜZENLEME MODALI ======================= -->
+  <div class="modal-overlay" id="modalOverlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal__header">
+        <div class="modal__title-wrap">
+          <div class="modal__icon" id="modalIcon">＋</div>
+          <div>
+            <h2 id="modalTitle">Yeni Sözleşme Ekle</h2>
+            <p id="modalSubtitle">Sözleşme bilgilerini doldurun</p>
+          </div>
+        </div>
+        <button class="icon-btn modal__close" id="modalClose" aria-label="Kapat">✕</button>
+      </div>
+      <form id="contractForm" autocomplete="off">
+        <input type="hidden" id="contractId" />
+
+        <div class="form-grid">
+          <div class="field field--full">
+            <label for="markaAdi">Marka Adı <span class="req">*</span></label>
+            <input type="text" id="markaAdi" name="markaAdi" placeholder="Örn. Yenilik Teknoloji" required maxlength="80" />
+            <span class="field__error">Marka adı zorunludur.</span>
+          </div>
+
+          <div class="field">
+            <label for="basvuruNo">Başvuru Numarası</label>
+            <input type="text" id="basvuruNo" name="basvuruNo" placeholder="Örn. 2024/012345" maxlength="40" />
+          </div>
+
+          <div class="field">
+            <label for="telefon">Marka Sahibi Telefonu</label>
+            <input type="tel" id="telefon" name="telefon" placeholder="Örn. +90 532 000 00 00" maxlength="25" />
+          </div>
+
+          <div class="field field--full">
+            <label for="adres">Marka Sahibi Adresi</label>
+            <textarea id="adres" name="adres" rows="2" placeholder="Mahalle, cadde, sokak, no, ilçe / il..."></textarea>
+          </div>
+
+          <div class="field field--full">
+            <label for="sektor">Sektör</label>
+            <select id="sektor" name="sektor">
+              <option value="">Sektör seçin...</option>
+              <optgroup label="Teknoloji & Bilişim">
+                <option>Yazılım & Yapay Zekâ</option><option>Donanım & Elektronik</option>
+                <option>Telekomünikasyon</option><option>İnternet & Web Hizmetleri</option>
+                <option>Oyun & ESpur</option><option>Siber Güvenlik</option><option>Veri & Bulut Hizmetleri</option>
+              </optgroup>
+              <optgroup label="Gıda & Tarım">
+                <option>Gıda & İçecek</option><option>Restoran & Catering</option>
+                <option>Tarım & Hayvancılık</option><option>Organik Ürünler</option>
+                <option>Gıda Üretimi & Ambalaj</option>
+              </optgroup>
+              <optgroup label="Moda & Yaşam">
+                <option>Tekstil & Giyim</option><option>Ayakkabı & Aksesuar</option>
+                <option>Kozmetik & Kişisel Bakım</option><option>Mobilya & Ev Tekstili</option>
+                <option>Takı & Mücevher</option><option>Ev & Yaşam Ürünleri</option>
+              </optgroup>
+              <optgroup label="Sağlık & Eğitim">
+                <option>Sağlık & İlaç</option><option>Medikal Cihazlar</option>
+                <option>Diş & Göz Sağlığı</option><option>Takviyeler & Spor Gıda</option>
+                <option>Eğitim & Kurs</option><option>Yayıncılık</option>
+                <option>Kültür & Sanat</option>
+              </optgroup>
+              <optgroup label="Finans & Gayrimenkul">
+                <option>Bankacılık & Finans</option><option>Sigorta</option>
+                <option>Yatırım & Kripto</option><option>Gayrimenkul</option>
+                <option>İnşaat & Mimari</option><option>İç Tasarım</option>
+              </optgroup>
+              <optgroup label="Sanayi & Üretim">
+                <option>Sanayi & Üretim</option><option>Makine & Metal</option>
+                <option>Kimya & Plastik</option><option>Enerji & Yenilenebilir Enerji</option>
+                <option>Otomotiv & Yedek Parça</option><option>Ambalaj & Matbaa</option>
+              </optgroup>
+              <optgroup label="Ticaret & Hizmet">
+                <option>Perakende & E-ticaret</option><option>Market & Süpermarket</option>
+                <option>Lojistik & Nakliyat</option><option>Turizm & Otelcilik</option>
+                <option>Spor & Fitness</option><option>Müzik & Film</option>
+                <option>Danışmanlık & Hukuk</option><option>Muhasebe & İK</option>
+                <option>Temizlik & Güvenlik</option><option>Reklam & Pazarlama</option>
+                <option>Sosyal Sorumluluk & STK</option><option>Diğer</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="tarih">Sözleşme Tarihi <span class="req">*</span></label>
+            <input type="date" id="tarih" name="tarih" required />
+            <span class="field__error">Tarih zorunludur.</span>
+          </div>
+
+          <div class="field">
+            <label for="bitisTarihi">Sözleşme Bitiş Tarihi</label>
+            <input type="date" id="bitisTarihi" name="bitisTarihi" title="Süre bildirimleri için kullanılır" />
+            <span class="field__hint">Bu tarihe göre süre uyarıları oluşturulur.</span>
+          </div>
+
+          <div class="field">
+            <label for="durum">Sözleşme Durumu <span class="req">*</span></label>
+            <select id="durum" name="durum" required>
+              <option value="Başvuruda">Başvuruda</option>
+              <option value="Kontrolde">Kontrolde</option>
+              <option value="Tamamlanan">Tamamlanan</option>
+            </select>
+            <span class="field__hint">Yeni sözleşmeler Başvuruda başlar; harç onayıyla Kontrolde, sonra Tamamlanan olur.</span>
+          </div>
+
+          <div class="field">
+            <label for="harc">Harç Ödeme Durumu</label>
+            <select id="harc" name="harc">
+              <option value="Ödenmedi">Harç Ödenmedi</option>
+              <option value="Ödendi">Harç Ödendi</option>
+            </select>
+            <span class="field__hint">Harç ödenmeden Tamamlanan'a geçilemez.</span>
+          </div>
+
+          <div class="field">
+            <label for="harcSonOdeme">Harç Son Ödeme Tarihi</label>
+            <input type="date" id="harcSonOdeme" name="harcSonOdeme" />
+          </div>
+
+          <div class="field">
+            <label for="odeme">Ödeme Durumu <span class="req">*</span></label>
+            <select id="odeme" name="odeme" required>
+              <option value="Alındı">Ödemesi Alınan</option>
+              <option value="Alınmadı">Ödemesi Alınmayan</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="borc">Borç Durumu <span class="req">*</span></label>
+            <select id="borc" name="borc" required>
+              <option value="Borçlu Değil">Borçlu Değil</option>
+              <option value="Borçlu">Borçlu</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="tutar">Ücret / Tutar (₺)</label>
+            <input type="number" id="tutar" name="tutar" placeholder="Örn. 5000" min="0" step="0.01" />
+          </div>
+
+          <div class="field field--full">
+            <label for="notlar">Notlar</label>
+            <textarea id="notlar" name="notlar" rows="3" placeholder="Sözleşmeyle ilgili notlarınızı yazın..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal__footer">
+          <button type="button" class="btn btn--outline" id="clearDraftBtn" hidden>🗑 Taslağı Sil</button>
+          <button type="button" class="btn btn--ghost" id="modalCancel">Vazgeç</button>
+          <button type="submit" class="btn btn--primary" id="modalSubmit">💾 Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================= DETAY MODALI ======================= -->
+  <div class="modal-overlay" id="detailOverlay" hidden>
+    <div class="modal modal--detail" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="modal__header">
+        <div class="modal__title-wrap">
+          <div class="modal__icon modal__icon--blue">📄</div>
+          <div><h2 id="detailTitle">Sözleşme Detayı</h2><p id="detailSubtitle">Kayıt bilgileri</p></div>
+        </div>
+        <button class="icon-btn modal__close" id="detailClose" aria-label="Kapat">✕</button>
+      </div>
+      <div class="detail-body" id="detailBody"></div>
+      <div class="modal__footer modal__footer--wrap">
+        <button class="btn btn--outline" id="detailPrint">🖨 PDF / Yazdır</button>
+        <button type="button" class="btn btn--outline" id="detailPay" data-perm="write">💰 Ödeme Durumu</button>
+        <button type="button" class="btn btn--success" id="detailPayDebt" data-perm="write">💳 Borç Ödendi</button>
+        <button type="button" class="btn btn--outline" id="detailHarcPay" data-perm="write">✅ Harç Ödemesini Onayla</button>
+        <button type="button" class="btn btn--ghost" id="detailCloseBtn">Kapat</button>
+        <button type="button" class="btn btn--primary" id="detailEdit" data-perm="write">✎ Düzenle</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= ONAY MODALI ======================= -->
+  <div class="modal-overlay" id="confirmOverlay" hidden>
+    <div class="modal modal--confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="confirm-icon">⚠️</div>
+      <h2 id="confirmTitle">Emin misiniz?</h2>
+      <p id="confirmText">Bu işlem geri alınamaz.</p>
+      <div class="confirm-actions">
+        <button class="btn btn--ghost" id="confirmCancel">Hayır, Vazgeç</button>
+        <button class="btn btn--danger" id="confirmOk">Evet, Sil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= BİLDİRİM (TOAST) ======================= -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- ======================= WHATSAPP MESAJ SEÇİMİ ======================= -->
+  <div class="modal-overlay" id="whatsappOverlay" hidden>
+    <div class="modal modal--whatsapp" role="dialog" aria-modal="true" aria-labelledby="waTitle">
+      <div class="modal__header">
+        <div class="modal__title-wrap">
+          <div class="modal__icon modal__icon--wa">
+            <svg viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.91-4.45 9.91-9.91C21.96 6.45 17.5 2 12.04 2zm0 18.1a8.2 8.2 0 0 1-4.17-1.14l-.3-.18-3.11.82.83-3.03-.2-.31a8.16 8.16 0 0 1-1.26-4.36c0-4.51 3.67-8.18 8.19-8.18 2.19 0 4.25.85 5.8 2.39a8.14 8.14 0 0 1 2.4 5.8c0 4.51-3.67 8.19-8.17 8.19zm4.49-6.14c-.24-.12-1.44-.71-1.66-.79-.22-.08-.38-.12-.54.12s-.62.79-.76.95c-.14.16-.28.18-.52.06-.24-.12-1.01-.37-1.93-1.19a7.25 7.25 0 0 1-1.34-1.66c-.14-.24-.01-.37.11-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.19-.47-.39-.4-.54-.41h-.46c-.16 0-.42.06-.64.3s-.84.82-.84 2 .86 2.32.98 2.48c.12.16 1.69 2.58 4.1 3.62.57.25 1.02.4 1.37.51.58.19 1.1.16 1.52.1.46-.07 1.44-.59 1.64-1.16.2-.57.2-1.06.14-1.16-.06-.1-.22-.16-.46-.28z"/></svg>
+          </div>
+          <div><h2 id="waTitle">WhatsApp'tan mesaj gönder</h2><p id="waSubtitle">Mesaj türünü seçin</p></div>
+        </div>
+        <button class="icon-btn modal__close" id="waClose" aria-label="Kapat">✕</button>
+      </div>
+      <div class="wa-options">
+        <button class="wa-option wa-option--payment" data-wa-type="payment">
+          <span class="wa-option__icon">💰</span>
+          <span class="wa-option__body">
+            <strong>Ödemeniz Yaklaştı</strong>
+            <small id="waPreviewPayment"></small>
+          </span>
+          <span class="wa-option__arrow">→</span>
+        </button>
+        <button class="wa-option wa-option--renewal" data-wa-type="renewal">
+          <span class="wa-option__icon">🔄</span>
+          <span class="wa-option__body">
+            <strong>Sözleşme Yenileme</strong>
+            <small id="waPreviewRenewal"></small>
+          </span>
+          <span class="wa-option__arrow">→</span>
+        </button>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--ghost" id="waCancel">Vazgeç</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= YAZDIRMA / PDF ALANI ======================= -->
+  <div id="printArea" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

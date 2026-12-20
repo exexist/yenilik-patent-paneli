@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180" width="400" height="180" role="img" aria-label="Yenilik Patent logosu">
+  <defs>
+    <radialGradient id="sphere" cx="30%" cy="20%" r="90%">
+      <stop offset="0%" stop-color="#eaf4ff"/>
+      <stop offset="38%" stop-color="#9dc8f2"/>
+      <stop offset="72%" stop-color="#4a86cf"/>
+      <stop offset="100%" stop-color="#0e356f"/>
+    </radialGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff7a6b"/>
+      <stop offset="45%" stop-color="#e12c2c"/>
+      <stop offset="100%" stop-color="#8d0d1c"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7db6f5"/>
+      <stop offset="45%" stop-color="#2f5bea"/>
+      <stop offset="100%" stop-color="#123a8c"/>
+    </linearGradient>
+    <linearGradient id="textG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff8f80"/>
+      <stop offset="48%" stop-color="#d81f2c"/>
+      <stop offset="100%" stop-color="#780014"/>
+    </linearGradient>
+    <filter id="ds" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#071a38" flood-opacity=".45"/>
+    </filter>
+  </defs>
+
+  <!-- Küre / zemin -->
+  <ellipse cx="200" cy="90" rx="196" ry="86" fill="#071a37"/>
+  <ellipse cx="200" cy="87" rx="192" ry="82" fill="url(#sphere)"/>
+  <ellipse cx="118" cy="48" rx="105" ry="34" fill="#ffffff" opacity=".22" transform="rotate(-16 118 48)"/>
+
+  <!-- Dört kare (kırmızı / mavi) -->
+  <g filter="url(#ds)">
+    <rect x="70" y="62" width="27" height="27" rx="6" fill="url(#red)"/>
+    <rect x="101" y="62" width="27" height="27" rx="6" fill="url(#blue)"/>
+    <rect x="70" y="93" width="27" height="27" rx="6" fill="url(#blue)"/>
+    <rect x="101" y="93" width="27" height="27" rx="6" fill="url(#red)"/>
+  </g>
+
+  <!-- Yazı -->
+  <g filter="url(#ds)" font-family="Arial Black, Inter, Arial, sans-serif" font-weight="900" letter-spacing="1.2">
+    <text x="145" y="86" font-size="31" fill="url(#textG)" stroke="#4d0010" stroke-width=".8" paint-order="stroke">YENİLİK</text>
+    <text x="145" y="124" font-size="31" fill="url(#textG)" stroke="#4d0010" stroke-width=".8" paint-order="stroke">PATENT</text>
+  </g>
+</svg>

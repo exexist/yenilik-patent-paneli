@@ -1,0 +1,53 @@
+# Yenilik Patent Yönetim Paneli
+
+Patent bürosu için sözleşme, harç, ödeme ve başvuru takip paneli. Saf HTML + CSS + JavaScript; sunucu veya veritabanı gerekmez.
+
+## Dosyalar
+
+| Dosya | Açıklama |
+|---|---|
+| `index.html` | Arayüz ve tüm sayfalar |
+| `styles.css` | Tema, animasyonlar, mobil uyum |
+| `app.js` | Tüm iş mantığı ve veri saklama |
+| `logo.svg` | Yazılı tam logo |
+| `logo-mark.svg` | Küçük logo / favicon |
+
+## GitHub Pages'de yayınlama
+
+1. GitHub'da yeni bir repository oluşturun.
+2. Bu 5 dosyayı repository'nin **kök dizinine** yükleyin (klasör içine koymayın).
+3. `Settings → Pages → Build and deployment` bölümünde **Source: Deploy from a branch**, dal olarak `main`, klasör olarak `/ (root)` seçin.
+4. Birkaç dakika sonra `https://KULLANICIADI.github.io/REPOADI/` adresi açılır.
+
+Dosya yolları göreli olduğu için `repo` alt dizininde de sorunsuz çalışır. Derleme adımı gerekmez.
+
+## Giriş
+
+- `Onur` / `onur1234`
+- `Dilek` / `dilek1234`
+
+Giriş ekranındaki **Beni hatırla** seçeneği işaretlenirse oturum tarayıcıda kalıcı olur; çıkış yapana kadar şifre sorulmaz. İşaretlenmezse oturum sekmeye özgüdür ve sekme kapanınca biter.
+
+Bu hesaplar demo amaçlıdır; şifreler tarayıcıda saklanır. Gerçek müşteri verisiyle kullanacaksanız sunucu tarafı kimlik doğrulama gerekir.
+
+## Veriler ve yedekleme
+
+- Veriler **tarayıcının localStorage alanında** saklanır.
+- `localhost` ile `github.io` farklı kaynaklardır (origin); localhost'taki kayıtlar otomatik görünmez.
+- Taşımak için: **Ayarlar → Excel/CSV → Metin İndir (.txt)** veya **JSON dışa aktar**; yeni adreste aynı panelden geri yükleyin.
+- Düzenli yedek alın: `.txt`, `.csv`, `.xlsx`, `.json` ve tüm kayıtlar için PDF raporu mevcut.
+
+## İş akışı
+
+**Başvuruda → Kontrolde → Tamamlanan**
+
+1. Yeni sözleşme otomatik `Başvuruda` açılır.
+2. Harç durumu `Ödendi` yapılır → `Onayla → Kontrolde`.
+3. Kontrol tamamlanır → `Onayla → Tamamlanan`.
+4. Harç `Ödenmedi` ise onay butonu görünmez.
+
+## Tarayıcı
+
+Modern Chrome / Edge önerilir. `.xlsx` içe aktarma `DecompressionStream`, masaüstü bildirimleri `Notification` API kullanır. Eski tarayıcılarda CSV yedeği kullanılabilir.
+
+Bildirimler yalnızca sekme açıkken gelir. Toplu WhatsApp gönderiminde tarayıcı birden fazla pencereyi engelleyebilir.
