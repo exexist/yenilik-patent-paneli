@@ -613,6 +613,10 @@
                 <div><strong>Depolama Durumu</strong><p>Veriler tarayıcınızda yerel olarak saklanır.</p></div>
                 <span class="badge badge--green" id="storageBadge">Aktif</span>
               </div>
+              <div class="setting-row">
+                <div><strong>Bulut Bağlantısı</strong><p id="cloudStatusText">Yerel mod — veriler bu cihazda</p></div>
+                <span class="badge badge--gray" id="cloudBadge">Yerel</span>
+              </div>
             </article>
 
             <article class="panel" data-animate="3" id="usersPanel" data-perm="admin">
@@ -1085,6 +1089,11 @@
   <!-- ======================= YAZDIRMA / PDF ALANI ======================= -->
   <div id="printArea" hidden></div>
 
+  <!-- Firebase (opsiyonel; yapılandırma boşsa yerel mod kullanılır) -->
+  <script src="firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

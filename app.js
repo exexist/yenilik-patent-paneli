@@ -18,6 +18,10 @@
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
   const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
 
+  /* Firebase (opsiyonel) — yapılandırma boşsa yerel mod sürer */
+  const FB_CONFIG = window.YP_FIREBASE_CONFIG || { enabled: false };
+  const cloud = { ready: false, app: null, auth: null, db: null, unsub: null, cache: {}, writing: false };
+
   const STATUS_MAP = {
     'Başvuruda': 'badge--orange',
     'Tamamlanan': 'badge--green',
@@ -117,6 +121,7 @@
     } catch (e) {
       toast('error', 'Kayıt başarısız', 'Depolama alanı dolu olabilir.');
     }
+    if (cloud.ready && cloud.auth.currentUser) cloudPersist();
   }
   function saveSettings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); } catch (e) { /* yoksay */ }
@@ -124,6 +129,88 @@
   function updateStorageBadge() {
     const badge = $('#storageBadge');
     if (badge) { badge.textContent = state.contracts.length + ' kayıt'; badge.className = 'badge badge--green'; }
+  }
+
+  /* ---------- 3a. FIREBASE BULUT MODU ---------- */
+  function initCloud() {
+    if (!FB_CONFIG.enabled || typeof firebase === 'undefined') return false;
+    try {
+      const cfg = {
+        apiKey: FB_CONFIG.apiKey, authDomain: FB_CONFIG.authDomain,
+        projectId: FB_CONFIG.projectId, storageBucket: FB_CONFIG.storageBucket,
+        messagingSenderId: FB_CONFIG.messagingSenderId, appId: FB_CONFIG.appId
+      };
+      if (!cfg.apiKey || !cfg.projectId || !cfg.appId) return false;
+      cloud.app = firebase.initializeApp(cfg);
+      cloud.auth = cloud.app.auth();
+      cloud.db = cloud.app.firestore();
+      cloud.ready = true;
+      return true;
+    } catch (e) {
+      console.warn('Firebase başlatılamadı, yerel mod kullanılacak:', e);
+      return false;
+    }
+  }
+  function cloudEmail(username) {
+    return `${String(username).toLocaleLowerCase('tr-TR')}@yenilikpatent.app`;
+  }
+  function cloudName(username) {
+    const u = String(username).toLocaleLowerCase('tr-TR');
+    return u === 'onur' ? 'Onur' : u === 'dilek' ? 'Dilek' : username;
+  }
+  async function cloudSignIn(username, password, create = false) {
+    const email = cloudEmail(username);
+    return create
+      ? cloud.auth.createUserWithEmailAndPassword(email, password)
+      : cloud.auth.signInWithEmailAndPassword(email, password);
+  }
+  function subscribeCloud() {
+    if (!cloud.ready || cloud.unsub) return;
+    cloud.unsub = cloud.db.collection('sozlesmeler').onSnapshot(snapshot => {
+      const docs = {};
+      snapshot.forEach(d => { docs[d.id] = { id: d.id, ...d.data() }; });
+      cloud.cache = docs;
+      if (cloud.writing) return;
+      state.contracts = Object.values(docs).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      renderAll();
+    }, err => toast('error', 'Bulut okunamadı', err.message));
+  }
+  async function cloudPersist() {
+    if (!cloud.ready || !cloud.auth.currentUser || cloud.writing) return;
+    cloud.writing = true;
+    try {
+      const batch = cloud.db.batch();
+      const col = cloud.db.collection('sozlesmeler');
+      const ids = new Set(state.contracts.map(c => c.id));
+      state.contracts.forEach(c => {
+        const { id, ...data } = c;
+        batch.set(col.doc(id), data, { merge: true });
+      });
+      Object.keys(cloud.cache).forEach(id => { if (!ids.has(id)) batch.delete(col.doc(id)); });
+      await batch.commit();
+    } catch (e) {
+      toast('error', 'Bulut kaydedilemedi', e.message);
+    } finally {
+      cloud.writing = false;
+    }
+  }
+  function updateCloudStatus() {
+    const badge = $('#cloudBadge');
+    const text = $('#cloudStatusText');
+    if (!badge || !text) return;
+    if (cloud.ready && cloud.auth.currentUser) {
+      badge.textContent = 'Bağlı';
+      badge.className = 'badge badge--green';
+      text.textContent = `Firebase · ${cloud.auth.currentUser.email} · tüm cihazlarda ortak veri`;
+    } else if (cloud.ready) {
+      badge.textContent = 'Bulut hazır';
+      badge.className = 'badge badge--orange';
+      text.textContent = 'Giriş yapıldığında sözleşmeler buluttan yüklenecek.';
+    } else {
+      badge.textContent = 'Yerel';
+      badge.className = 'badge badge--gray';
+      text.textContent = 'Yerel mod — veriler bu cihazda (firebase-config.js boş).';
+    }
   }
 
   /* ---------- 3b. KULLANICI & OTURUM ---------- */
@@ -162,14 +249,49 @@
     document.body.classList.toggle('role-editor', role === 'editor');
     $('#currentUserName').textContent = state.currentUser?.name || 'Yenilik Patent';
     $('#currentUserRole').textContent = role ? ROLE_NAMES[role] : 'Oturum açılmadı';
+    const usersPanel = $('#usersPanel');
+    if (usersPanel) usersPanel.hidden = cloud.ready;
     if (role && role !== 'admin' && state.currentView === 'settings') switchView('dashboard');
   }
-  function doLogin(e) {
+  async function doLogin(e) {
     e.preventDefault();
     const username = $('#loginUser').value.trim().toLocaleLowerCase('tr-TR');
     const pass = $('#loginPassword').value;
-    const user = state.users.find(u => String(u.username || u.name).toLocaleLowerCase('tr-TR') === username && u.pass === hash(pass));
     const err = $('#loginError');
+
+    if (cloud.ready) {
+      try {
+        await cloudSignIn(username, pass);
+      } catch (e1) {
+        const demoPass = ['onur', 'dilek'].includes(username) && pass === username + '1234';
+        const missing = e1.code === 'auth/user-not-found' || e1.code === 'auth/invalid-credential';
+        if (missing && demoPass) {
+          try { await cloudSignIn(username, pass, true); }
+          catch (e2) {
+            err.textContent = `Firebase hesabı oluşturulamadı: ${e2.message}`;
+            err.hidden = false;
+            return;
+          }
+        } else {
+          err.textContent = 'Kullanıcı adı veya şifre hatalı. Lütfen tekrar deneyin.';
+          err.hidden = false;
+          return;
+        }
+      }
+      err.hidden = true;
+      state.currentUser = { id: cloudEmail(username), name: cloudName(username), username, role: 'admin' };
+      $('#loginScreen').hidden = true;
+      $('#loginForm').reset();
+      applyPermissions();
+      subscribeCloud();
+      updateCloudStatus();
+      renderAll();
+      checkReminders(false);
+      toast('success', 'Hoş geldiniz', `${cloudName(username)} · bulut veriler yüklendi.`);
+      return;
+    }
+
+    const user = state.users.find(u => String(u.username || u.name).toLocaleLowerCase('tr-TR') === username && u.pass === hash(pass));
     if (!user) {
       err.textContent = 'Kullanıcı adı veya şifre hatalı. Lütfen tekrar deneyin.';
       err.hidden = false;
@@ -193,7 +315,13 @@
   function doLogout() {
     sessionStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(PERSIST_KEY);
+    if (cloud.ready && cloud.auth.currentUser) {
+      if (cloud.unsub) { cloud.unsub(); cloud.unsub = null; }
+      cloud.auth.signOut();
+      cloud.cache = {};
+    }
     state.currentUser = null;
+    updateCloudStatus();
     $('#loginScreen').hidden = false;
     closeNotificationPanel();
     applyPermissions();
@@ -1216,6 +1344,7 @@
     $('#contractRemindDays').value = String(state.settings.contractRemindDays || 30);
     $('#dedupeSwitch').checked = state.settings.importUpdate !== false;
     updateNotifStatus();
+    updateCloudStatus();
   }
 
   function toggleTheme() {
@@ -2104,7 +2233,8 @@
   function init() {
     loadData();
     loadUsers();
-    restoreSession();
+    initCloud();
+    if (!cloud.ready) restoreSession();
     if (!Array.isArray(state.settings.readAlerts)) state.settings.readAlerts = [];
     if (window.innerWidth <= 900) $('#sidebar').classList.add('collapsed');
     applySettings();
@@ -2113,7 +2243,27 @@
     renderAll();
     renderUserList();
     applyPermissions();
+    updateCloudStatus();
     initObserver();
+    if (cloud.ready) {
+      cloud.auth.onAuthStateChanged(user => {
+        if (user) {
+          const uname = String(user.email || '').split('@')[0];
+          state.currentUser = { id: user.uid, name: cloudName(uname), username: uname, role: 'admin' };
+          $('#loginScreen').hidden = true;
+          applyPermissions();
+          subscribeCloud();
+          updateCloudStatus();
+        } else {
+          state.currentUser = null;
+          if (cloud.unsub) { cloud.unsub(); cloud.unsub = null; }
+          cloud.cache = {};
+          $('#loginScreen').hidden = false;
+          applyPermissions();
+          updateCloudStatus();
+        }
+      });
+    }
     setInterval(() => checkReminders(false), 30 * 60 * 1000);
 
     // Yükleme ekranını kapat

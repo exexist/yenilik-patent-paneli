@@ -37,6 +37,41 @@ Bu hesaplar demo amaçlıdır; şifreler tarayıcıda saklanır. Gerçek müşte
 - Taşımak için: **Ayarlar → Excel/CSV → Metin İndir (.txt)** veya **JSON dışa aktar**; yeni adreste aynı panelden geri yükleyin.
 - Düzenli yedek alın: `.txt`, `.csv`, `.xlsx`, `.json` ve tüm kayıtlar için PDF raporu mevcut.
 
+## Firebase ile çok cihazlı kullanım (opsiyonel)
+
+Varsayılan olarak veriler cihazda kalır. **Firebase** açılırsa giriş yapan herkes aynı sözleşmeleri görür; yeni eklenen kayıtlar diğer cihazlara yansır.
+
+### Kurulum
+
+1. https://console.firebase.google.com → **Proje oluştur**.
+2. **Authentication → Sign-in method → E-posta/Şifre** seçeneğini etkinleştir.
+3. **Firestore Database → Veritabanı oluştur** (üretim modunda başlatabilirsiniz; kurallar aşağıda).
+4. Proje Ayarları → Genel → **Web uygulaması** ekle → yapılandırma nesnesini kopyala.
+5. `firebase-config.js` dosyasındaki boş alanları doldur ve `enabled: true` yap.
+6. **Firestore → Rules** sekmesine şunu yapıştır ve yayınla:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /sozlesmeler/{id} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
+```
+
+7. Dosyaları GitHub'a gönder; Pages otomatik güncellenir.
+
+### Kullanım
+
+- Giriş ekranında **Onur / onur1234** veya **Dilek / dilek1234** yazın.
+- İlk girişte Firebase hesabı otomatik oluşturulur; sonraki girişlerde doğrudan giriş yapılır.
+- Sözleşmeler `sozlesmeler` koleksiyonunda tutulur. Bir cihazda eklenen kayıt, diğer cihazlarda sayfa yenilenince (açıkken anında) görünür.
+- "Beni hatırla" yerine Firebase oturumu kullanılır; çıkış yapınca bulut bağlantısı kesilir.
+
+Firebase yapılandırması boşsa site eskisi gibi **yerel modda** çalışır; hiçbir şey bozulmaz.
+
 ## İş akışı
 
 **Başvuruda → Kontrolde → Tamamlanan**
