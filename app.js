@@ -2171,11 +2171,17 @@
       else if ($('#modalOverlay').classList.contains('open')) closeModal();
     });
 
-    // Arama
+    // Arama (üst bar + sözleşmeler sayfası)
     $('#globalSearch').addEventListener('input', e => {
       state.filters.search = e.target.value;
+      $('#contractSearch').value = e.target.value;
       renderTable();
       if (state.currentView !== 'contracts' && e.target.value) switchView('contracts');
+    });
+    $('#contractSearch').addEventListener('input', e => {
+      state.filters.search = e.target.value;
+      $('#globalSearch').value = e.target.value;
+      renderTable();
     });
 
     // Filtreler

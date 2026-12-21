@@ -1299,6 +1299,7 @@ h1, h2, h3, p { margin: 0; }
 .bulk-mini { height: 32px; padding: 0 10px; font-size: 10.5px; }
 .th-check { width: 40px; cursor: default !important; }
 .csv-export-btn { height: 38px; font-size: 11.5px; }
+.table-search { width: 210px; flex: 0 1 210px; }
 
 /* Sözleşme listesi: tüm işlem butonları kaydırmadan görünsün */
 #contractTable { min-width: 0; width: 100%; table-layout: fixed; }
@@ -1440,6 +1441,7 @@ body.role-editor [data-perm="admin"] { display: none !important; }
   .bulk-actions { width: 100%; margin-left: 0; }
   .bulk-mini { flex: 1; }
   .table-tools { width: 100%; }
+  .table-search { width: 100%; flex: 1 1 100%; order: -1; }
   .filter-group { width: 100%; overflow-x: auto; }
   .select { flex: 1; min-width: 120px; }
 }
