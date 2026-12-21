@@ -181,18 +181,31 @@
       renderAll();
     }, err => toast('error', 'Bulut okunamadı', err.message));
   }
+  function stableValue(v) {
+    if (Array.isArray(v)) return v.map(stableValue);
+    if (v && typeof v === 'object') {
+      const out = {};
+      Object.keys(v).sort().forEach(k => { out[k] = stableValue(v[k]); });
+      return out;
+    }
+    return v;
+  }
   async function cloudPersist() {
     if (!cloud.ready || !cloud.auth.currentUser || cloud.writing) return;
     cloud.writing = true;
     try {
+      const changes = state.contracts.filter(c => !cloud.cache[c.id] ||
+        JSON.stringify(stableValue(cloud.cache[c.id])) !== JSON.stringify(stableValue(c)));
+      const ids = new Set(state.contracts.map(c => c.id));
+      const removed = Object.keys(cloud.cache).filter(id => !ids.has(id));
+      if (!changes.length && !removed.length) return;
       const batch = cloud.db.batch();
       const col = cloud.db.collection('sozlesmeler');
-      const ids = new Set(state.contracts.map(c => c.id));
-      state.contracts.forEach(c => {
+      changes.forEach(c => {
         const { id, ...data } = c;
         batch.set(col.doc(id), data, { merge: true });
       });
-      Object.keys(cloud.cache).forEach(id => { if (!ids.has(id)) batch.delete(col.doc(id)); });
+      removed.forEach(id => batch.delete(col.doc(id)));
       await batch.commit();
     } catch (e) {
       toast('error', 'Bulut kaydedilemedi', e.message);
