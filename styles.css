@@ -1399,6 +1399,51 @@ body.role-editor [data-perm="admin"] { display: none !important; }
   .print-doc { padding: 0; }
 }
 
+/* Sözleşme tablosu: mobilde gerçek kart düzeni (sabit genişlikler sıfırlanır) */
+@media (max-width: 760px) {
+  #contractTable, #contractTable tbody, #contractTable tr, #contractTable td { display: block !important; width: 100% !important; }
+  #contractTable thead { display: none !important; }
+  #contractTable th, #contractTable td { overflow: visible !important; text-overflow: clip !important; white-space: normal !important; }
+  #contractTable tbody tr {
+    display: block !important;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+  #contractTable tbody td {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 4px !important;
+    border: none !important;
+    text-align: left;
+  }
+  #contractTable tbody td::before {
+    content: attr(data-label);
+    font-size: 10px; font-weight: 700; letter-spacing: .4px;
+    text-transform: uppercase; color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  #contractTable td:has(.cell-actions)::before,
+  #contractTable td:has(.row-check)::before { display: none !important; }
+  #contractTable .cell-brand, #contractTable .cell-notes span, #contractTable .cell-address {
+    max-width: 65%; white-space: normal !important; overflow: hidden; text-overflow: ellipsis;
+  }
+  #contractTable .cell-actions { max-width: none !important; flex-wrap: nowrap !important; justify-content: flex-end; }
+  #contractTable .action-btn { width: 32px; height: 32px; }
+  #contractTable .action-btn svg { width: 16px; height: 16px; }
+  .bulk-bar { padding: 10px 12px; }
+  .bulk-actions { width: 100%; margin-left: 0; }
+  .bulk-mini { flex: 1; }
+  .table-tools { width: 100%; }
+  .filter-group { width: 100%; overflow-x: auto; }
+  .select { flex: 1; min-width: 120px; }
+}
+
 @media (max-width: 640px) {
   .login-card { padding: 24px 20px; }
   .income-chart { gap: 4px; }
@@ -1420,4 +1465,18 @@ body.role-editor [data-perm="admin"] { display: none !important; }
   .guide-search { width: 100%; }
   .guide-flow { flex-direction: column; }
   .flow-arrow { transform: rotate(90deg); align-self: center; }
+  .topbar { padding: 0 10px; gap: 6px; }
+  .topbar__title h1 { font-size: 14px; }
+  .topbar__actions { gap: 5px; }
+  .topbar__actions .icon-btn, .topbar__actions .instagram-btn { width: 36px; height: 36px; }
+  .notification-panel { left: 8px; right: 8px; top: calc(var(--topbar-h) + 4px); }
+  .content { padding: 12px 10px 40px; }
+  .panel { padding: 14px; }
+  .stats-grid, .mini-stats { gap: 8px; }
+  .stat-card { padding: 12px; gap: 8px; }
+  .stat-card__icon { width: 36px; height: 36px; }
+  .stat-card__value { font-size: 22px; }
+  .mini-stat { padding: 9px 10px; }
+  .modal { max-height: 94vh; }
+  .modal__footer--wrap .btn { flex: 1; min-width: 120px; }
 }
