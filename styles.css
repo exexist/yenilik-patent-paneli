@@ -1331,6 +1331,44 @@ h1, h2, h3, p { margin: 0; }
 #contractTable .badge::before, #contractTable .expiry::before { width: 4px; height: 4px; }
 #contractTable thead th { font-size: 8.5px; letter-spacing: .2px; }
 
+/* ---------- 29b. SINIF / SAHİP / TEKLİF ---------- */
+.owner-block[hidden] { display: none !important; }
+.sinif-grup { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: var(--surface-2); }
+.sinif-grup__baslik { font-size: 10px; font-weight: 800; color: var(--text-muted); letter-spacing: .5px; margin: 4px 0 8px; }
+.sinif-grup__baslik:not(:first-child) { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.sinif-listesi { display: flex; flex-wrap: wrap; gap: 5px; }
+.sinif-chip { position: relative; }
+.sinif-chip input { position: absolute; opacity: 0; width: 0; height: 0; }
+.sinif-chip span {
+  display: inline-grid; place-items: center;
+  min-width: 30px; height: 28px; padding: 0 6px;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--surface); color: var(--text-soft);
+  font-size: 11px; font-weight: 700; cursor: pointer;
+  transition: all .18s var(--ease);
+}
+.sinif-chip input:checked + span { background: var(--primary); border-color: var(--primary); color: #fff; }
+.sinif-chip input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.quote-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.quote-form__actions { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.quote-preview {
+  border: 1px solid var(--border); border-radius: 12px;
+  padding: 22px; background: var(--surface-2);
+}
+.quote-preview__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--primary); padding-bottom: 12px; }
+.quote-preview__head img { width: 150px; }
+.quote-preview__meta { text-align: right; font-size: 11px; color: var(--text-soft); line-height: 1.6; }
+.quote-preview h3 { font-family: 'Manrope', sans-serif; font-size: 17px; margin: 16px 0 4px; }
+.quote-preview__sub { font-size: 11.5px; color: var(--text-muted); margin-bottom: 14px; }
+.quote-preview table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.quote-preview th, .quote-preview td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+.quote-preview th { color: var(--text-muted); font-size: 10.5px; text-transform: uppercase; }
+.quote-preview td:last-child, .quote-preview th:last-child { text-align: right; font-weight: 700; }
+.quote-preview__total { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; font-weight: 800; font-size: 15px; color: var(--primary); }
+.quote-preview__note { margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--surface); font-size: 11.5px; color: var(--text-soft); line-height: 1.6; }
+.quote-preview__foot { margin-top: 20px; display: flex; justify-content: space-between; gap: 16px; font-size: 10.5px; color: var(--text-muted); }
+
 /* ---------- 30. KULLANIM KILAVUZU ---------- */
 .guide-hero {
   display: flex; align-items: flex-end; justify-content: space-between;
@@ -1481,4 +1519,10 @@ body.role-editor [data-perm="admin"] { display: none !important; }
   .mini-stat { padding: 9px 10px; }
   .modal { max-height: 94vh; }
   .modal__footer--wrap .btn { flex: 1; min-width: 120px; }
+  .quote-form { grid-template-columns: 1fr; }
+  .quote-form__actions .btn { flex: 1 1 100%; }
+  .sinif-chip span { min-width: 28px; height: 26px; font-size: 10px; }
+  .quote-preview { padding: 14px; }
+  .quote-preview__head { flex-direction: column; align-items: flex-start; }
+  .quote-preview__meta { text-align: left; }
 }

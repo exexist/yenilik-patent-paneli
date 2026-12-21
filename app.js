@@ -37,6 +37,7 @@
     reports: ['Raporlar', 'Sözleşmelerinizi analiz edin'],
     finance: ['Gelir & Ödeme', 'Tahsilat ve borç takibi'],
     harc: ['Harç Takibi', 'Harç ödeme ve durum yönetimi'],
+    quote: ['Fiyat Teklifi', 'Müşteriye gönderilecek teklifi hazırlayın'],
     guide: ['Kullanım Kılavuzu', 'Paneli nasıl kullanacağınızı öğrenin'],
     settings: ['Ayarlar', 'Panel tercihleri ve veri yönetimi']
   };
@@ -57,6 +58,14 @@
   const money = (v) => Number(v || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
   const harcOf = (c) => c.harc || 'Ödenmedi';
   const harcDateOf = (c) => c.harcSonOdeme || '';
+  const tescilOf = (c) => c.tescilTuru || 'Marka Tescili';
+  const sinifOf = (c) => {
+    const raw = c.siniflar;
+    if (Array.isArray(raw)) return raw.map(Number).filter(n => n >= 1 && n <= 45).sort((a, b) => a - b);
+    if (typeof raw === 'string') return raw.split(/[^\d]+/).map(Number).filter(n => n >= 1 && n <= 45).sort((a, b) => a - b);
+    return [];
+  };
+  const sinifText = (c) => sinifOf(c).join(', ') || '—';
 
   /* Sözleşme bitiş tarihine göre kalan gün ve uyarı seviyesi */
   function getExpiryInfo(c) {
@@ -86,8 +95,8 @@
     contracts: [],
     users: [],
     currentUser: null,
-    settings: { theme: 'light', animations: true, readAlerts: [], desktopNotif: false, harcRemindDays: 7, contractRemindDays: 30, lastNotified: {}, importUpdate: true, rememberMe: false, cloudMigrated: false },
-    filters: { durum: '', odeme: '', borc: '', sure: '', search: '' },
+    settings: { theme: 'light', animations: true, readAlerts: [], desktopNotif: false, harcRemindDays: 7, contractRemindDays: 180, lastNotified: {}, importUpdate: true, rememberMe: false, cloudMigrated: false },
+    filters: { durum: '', odeme: '', borc: '', sure: '', tescil: '', search: '' },
     harcFilter: '',
     sort: { key: 'createdAt', dir: 'desc' },
     currentView: 'dashboard',
@@ -728,22 +737,19 @@
         <td data-label="Harç Son Ödeme">
           <div class="phone-cell"><input type="date" class="harc-date-inline" data-harc-date="${x.id}" value="${escapeHTML(x.harcSonOdeme || '')}" data-perm="write" /><span class="expiry ${sonClass}">${sonText}</span></div>
         </td>
-        <td data-label="İşlem"><div class="cell-actions" style="gap:6px">${harcOf(x) === 'Ödendi' && x.durum !== 'Tamamlanan'
-          ? `<button class="pay-debt-btn" data-harcpay="${x.id}" data-perm="write">${x.durum === 'Başvuruda' ? '✅ Onayla → Kontrolde' : '✅ Onayla → Tamamlanan'}</button>`
-          : (x.durum === 'Tamamlanan' ? '<span class="badge badge--green">Tamamlandı</span>' : '<span class="badge badge--red">Harç bekleniyor</span>')}</div></td>
+        <td data-label="İşlem"><div class="cell-actions" style="gap:6px">${x.durum === 'Tamamlanan' ? '<span class="badge badge--green">Tamamlandı</span>' : '<span class="badge badge--red">Harç bekleniyor</span>'}</div></td>
       </tr>`;
     }).join('');
 
-    $$('[data-harcpay]', body).forEach(btn => btn.addEventListener('click', () => approveHarc(btn.dataset.harcpay)));
     $$('[data-harc-edit]', body).forEach(el => el.addEventListener('change', e => {
       if (!can('write')) return;
       const c = all.find(x => x.id === e.target.dataset.harcEdit);
       if (!c) return;
       c.harc = e.target.value;
-      if (c.harc === 'Ödenmedi' && c.durum === 'Tamamlanan') c.durum = 'Kontrolde';
+      c.durum = c.harc === 'Ödendi' ? 'Tamamlanan' : 'Kontrolde';
       c.updatedAt = new Date().toISOString();
       saveContracts(); renderAll();
-      toast('success', 'Harç durumu güncellendi', `"${c.markaAdi}" → ${c.harc}`);
+      toast('success', 'Harç durumu güncellendi', `"${c.markaAdi}" → ${c.harc}${c.harc === 'Ödendi' ? ', sözleşme tamamlandı' : ''}`);
     }));
     $$('[data-harc-date]', body).forEach(el => el.addEventListener('change', e => {
       if (!can('write')) return;
@@ -798,7 +804,7 @@
     ids.forEach(id => {
       const c = state.contracts.find(x => x.id === id);
       if (!c) return;
-      if (action === 'harc' && harcOf(c) === 'Ödendi' && c.durum !== 'Tamamlanan') { c.durum = c.durum === 'Başvuruda' ? 'Kontrolde' : 'Tamamlanan'; c.updatedAt = new Date().toISOString(); n++; }
+      if (action === 'harc' && c.harc !== 'Ödendi') { c.harc = 'Ödendi'; c.durum = 'Tamamlanan'; c.updatedAt = new Date().toISOString(); n++; }
       if (action === 'debt' && c.borc === 'Borçlu') { c.borc = 'Borçlu Değil'; c.odeme = 'Alındı'; c.updatedAt = new Date().toISOString(); n++; }
     });
     if (n) { saveContracts(); renderAll(); toast('success', 'Toplu işlem tamamlandı', `${n} kayıt güncellendi.`); }
@@ -836,20 +842,6 @@
     toast('success', 'Borç ödendi', `"${c.markaAdi}" borcu kapatıldı, ödeme alındı olarak işaretlendi.`);
   }
 
-  function approveHarc(id) {
-    if (!can('write')) { toast('error', 'Yetki yok', 'Bu işlem için düzenleme yetkisi gerekir.'); return; }
-    const c = state.contracts.find(x => x.id === id);
-    if (!c || c.durum === 'Tamamlanan') return;
-    if (harcOf(c) !== 'Ödendi') { toast('error', 'Harç ödenmemiş', 'Önce harç durumunu "Ödendi" yapın.'); return; }
-    const from = c.durum;
-    c.durum = from === 'Başvuruda' ? 'Kontrolde' : 'Tamamlanan';
-    c.updatedAt = new Date().toISOString();
-    saveContracts();
-    renderAll();
-    if ($('#detailOverlay').classList.contains('open') && state.viewId === id) openDetail(id);
-    toast('success', 'Onay tamamlandı', `"${c.markaAdi}" ${from === 'Başvuruda' ? 'Kontrolde' : 'Tamamlanan'} aşamasına geçti.`);
-  }
-
   /* ---------- 11. SÖZLEŞME TABLOSU (FİLTRE + ARAMA + SIRALAMA) ---------- */
   function getFilteredContracts() {
     const f = state.filters;
@@ -859,6 +851,7 @@
       if (f.odeme && c.odeme !== f.odeme) return false;
       if (f.borc && c.borc !== f.borc) return false;
       if (f.sure && getExpiryInfo(c).level !== f.sure) return false;
+      if (f.tescil && tescilOf(c) !== f.tescil) return false;
       if (q) {
         const hay = `${c.markaAdi} ${c.basvuruNo} ${c.notlar}`.toLocaleLowerCase('tr-TR');
         if (!hay.includes(q)) return false;
@@ -913,7 +906,7 @@
         <td data-label="Durum"><span class="badge ${STATUS_MAP[c.durum] || 'badge--gray'}">${escapeHTML(c.durum)}</span></td>
         <td data-label="Ödeme"><span class="badge ${PAYMENT_MAP[c.odeme] || 'badge--gray'}">${escapeHTML(c.odeme)}</span></td>
         <td data-label="Borç"><span class="badge ${DEBT_MAP[c.borc] || 'badge--gray'}">${escapeHTML(c.borc)}</span></td>
-        <td class="cell-notes" data-label="Notlar"><span title="${escapeHTML(c.notlar || '')}">${escapeHTML(c.notlar || '—')}</span></td>
+        <td data-label="Tescil / Sınıflar"><span class="cell-address" title="${escapeHTML(sinifText(c))}"><b>${escapeHTML(tescilOf(c))}</b><br />${escapeHTML(sinifText(c))}</span></td>
         <td>
           <div class="cell-actions">
             <button class="action-btn action-btn--view" data-act="view" data-id="${c.id}" title="Detay" aria-label="Detay">
@@ -923,7 +916,6 @@
             <button class="action-btn action-btn--pdf" data-act="pdf" data-id="${c.id}" title="PDF / Yazdır" aria-label="PDF / Yazdır">
               <svg viewBox="0 0 24 24"><path d="M19 8H5a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-6a3 3 0 0 0-3-3zm1 9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6zM6 2h12v5h-2V4H8v3H6V2zm2 10h8v2H8v-2zm0 4h5v2H8v-2z"/></svg>
             </button>
-            ${harcOf(c) === 'Ödendi' && c.durum !== 'Tamamlanan' ? `<button class="action-btn action-btn--harc" data-perm="write" data-harcpay="${c.id}" title="${c.durum === 'Başvuruda' ? 'Harç onayla → Kontrolde' : 'Onayla → Tamamlanan'}" aria-label="Harç onayı"><svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></button>` : ''}
             ${c.borc === 'Borçlu' ? `<button class="action-btn action-btn--paydebt" data-perm="write" data-paydebt="${c.id}" title="Borcu ödendi olarak işaretle" aria-label="Borcu ödendi olarak işaretle"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.5L6 11.7l1.4-1.4 3.4 3.4 7.2-7.2L19.4 8l-8.6 8.5z"/></svg></button>` : ''}
             <button class="action-btn action-btn--edit" data-perm="write" data-act="edit" data-id="${c.id}" title="Düzenle" aria-label="Düzenle">
               <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
@@ -983,6 +975,7 @@
     if (name === 'reports') { renderMonthlyChart(); renderDonut(getCounts()); renderDebtTable(); }
     if (name === 'finance') renderFinance();
     if (name === 'harc') renderHarc();
+    if (name === 'quote') renderQuote();
     if (window.innerWidth <= 900) {
       $('#sidebar').classList.add('collapsed');
       $('#sidebarBackdrop').classList.remove('show');
@@ -1031,13 +1024,30 @@
     }
   }
 
+  function renderSinifCheckboxes() {
+    const build = (box, from, to) => {
+      const el = $(box);
+      if (!el) return;
+      let html = '';
+      for (let i = from; i <= to; i++) {
+        html += `<label class="sinif-chip"><input type="checkbox" name="siniflar" value="${i}" /><span>${i}</span></label>`;
+      }
+      el.innerHTML = html;
+    };
+    build('#sinifTicaret', 1, 35);
+    build('#sinifHizmet', 35, 45);
+  }
+  function applyOwnerFields(type) {
+    $$('.owner-block').forEach(el => { el.hidden = el.dataset.owner !== type; });
+  }
+
   function loadDraft() {
     try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); }
     catch (e) { return null; }
   }
   function saveDraft() {
     if (state.editId || $('#modalOverlay').hidden) return;
-    const names = ['markaAdi', 'basvuruNo', 'telefon', 'adres', 'sektor', 'tarih', 'bitisTarihi', 'durum', 'harc', 'harcSonOdeme', 'odeme', 'borc', 'tutar', 'notlar'];
+    const names = ['markaAdi', 'basvuruNo', 'telefon', 'adres', 'sektor', 'tescilTuru', 'sahipTuru', 'adSoyad', 'tcNo', 'dogumTarihi', 'ticariUnvan', 'vergiNo', 'vergiDairesi', 'tarih', 'bitisTarihi', 'durum', 'harc', 'harcSonOdeme', 'odeme', 'borc', 'tutar', 'notlar'];
     const data = {};
     let any = false;
     names.forEach(n => {
@@ -1046,6 +1056,8 @@
       data[n] = el.value;
       if (el.value.trim()) any = true;
     });
+    const checked = $$('[name="siniflar"]:checked').map(el => Number(el.value));
+    if (checked.length) { data.siniflar = checked; any = true; }
     if (!any) return;
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); $('#clearDraftBtn').hidden = false; }
     catch (e) { /* depolama dolu olabilir */ }
@@ -1085,6 +1097,17 @@
       $('#telefon').value = contract.telefon || '';
       $('#adres').value = contract.adres || '';
       $('#sektor').value = contract.sektor || '';
+      $('#tescilTuru').value = tescilOf(contract);
+      $('#sahipTuru').value = contract.sahipTuru || 'Şahıs';
+      $('#adSoyad').value = contract.adSoyad || '';
+      $('#tcNo').value = contract.tcNo || '';
+      $('#dogumTarihi').value = contract.dogumTarihi || '';
+      $('#ticariUnvan').value = contract.ticariUnvan || '';
+      $('#vergiNo').value = contract.vergiNo || '';
+      $('#vergiDairesi').value = contract.vergiDairesi || '';
+      const selected = new Set(sinifOf(contract));
+      $$('[name="siniflar"]').forEach(el => { el.checked = selected.has(Number(el.value)); });
+      applyOwnerFields($('#sahipTuru').value);
       $('#harc').value = harcOf(contract);
       $('#harcSonOdeme').value = harcDateOf(contract);
       $('#tarih').value = contract.tarih || '';
@@ -1097,6 +1120,11 @@
     } else {
       $('#contractId').value = '';
       $('#sektor').value = '';
+      $('#tescilTuru').value = 'Marka Tescili';
+      $('#sahipTuru').value = 'Şahıs';
+      ['adSoyad', 'tcNo', 'dogumTarihi', 'ticariUnvan', 'vergiNo', 'vergiDairesi'].forEach(id => { $('#' + id).value = ''; });
+      $$('[name="siniflar"]').forEach(el => { el.checked = false; });
+      applyOwnerFields('Şahıs');
       $('#harc').value = 'Ödenmedi';
       $('#harcSonOdeme').value = '';
       $('#tarih').value = todayISO();
@@ -1104,7 +1132,14 @@
       $('#bitisTarihi').value = dateISO(defEnd);
       const draft = loadDraft();
       if (draft) {
-        Object.keys(draft).forEach(n => { const el = $(`[name="${n}"]`); if (el) el.value = draft[n] || ''; });
+        Object.keys(draft).forEach(n => {
+          if (n === 'siniflar') return;
+          const el = $(`[name="${n}"]`);
+          if (el) el.value = draft[n] || '';
+        });
+        const sel = new Set(draft.siniflar || []);
+        $$('[name="siniflar"]').forEach(el => { el.checked = sel.has(Number(el.value)); });
+        applyOwnerFields($('#sahipTuru').value);
         toast('info', 'Taslak geri yüklendi', 'Kaldığınız yerden devam edebilirsiniz.');
       }
     }
@@ -1131,25 +1166,24 @@
     if (!valid) { toast('error', 'Eksik bilgi', 'Zorunlu alanları doldurun.'); return; }
 
     const harc = $('#harc').value;
-    let durum = $('#durum').value;
-    if (!state.editId) durum = 'Başvuruda';
-    if (durum === 'Tamamlanan' && harc !== 'Ödendi') {
-      durum = 'Kontrolde';
-      toast('info', 'Akış kuralı', 'Harç ödenmeden sözleşme Tamamlanan yapılamaz.');
-    }
-    if (state.editId) {
-      const old = state.contracts.find(c => c.id === state.editId);
-      if (old && old.durum === 'Başvuruda' && durum === 'Tamamlanan') {
-        durum = 'Kontrolde';
-        toast('info', 'İki aşamalı akış', 'Başvurudaki bir sözleşme önce Kontroldeye alınır.');
-      }
-    }
+    let durum = harc === 'Ödendi' ? 'Tamamlanan' : ($('#durum').value || 'Başvuruda');
+    if (!state.editId && harc !== 'Ödendi') durum = 'Başvuruda';
+    if (harc !== 'Ödendi' && durum === 'Tamamlanan') durum = 'Kontrolde';
     const data = {
       markaAdi: $('#markaAdi').value.trim(),
       basvuruNo: $('#basvuruNo').value.trim(),
       telefon: $('#telefon').value.trim(),
       adres: $('#adres').value.trim(),
       sektor: $('#sektor').value,
+      tescilTuru: $('#tescilTuru').value,
+      sahipTuru: $('#sahipTuru').value,
+      adSoyad: $('#adSoyad').value.trim(),
+      tcNo: $('#tcNo').value.trim(),
+      dogumTarihi: $('#dogumTarihi').value,
+      ticariUnvan: $('#ticariUnvan').value.trim(),
+      vergiNo: $('#vergiNo').value.trim(),
+      vergiDairesi: $('#vergiDairesi').value.trim(),
+      siniflar: $$('[name="siniflar"]:checked').map(el => Number(el.value)),
       tarih: $('#tarih').value,
       bitisTarihi: $('#bitisTarihi').value,
       durum,
@@ -1192,6 +1226,16 @@
         <div class="detail-item"><span>Marka Sahibi Telefonu</span>${c.telefon ? `<span class="phone-cell"><a class="phone-link" href="tel:${escapeHTML(c.telefon.replace(/[^\d+]/g, ''))}">${escapeHTML(c.telefon)}</a>${waButton(c)}</span>` : '<strong>—</strong>'}</div>
         <div class="detail-item detail-item--full"><span>Marka Sahibi Adresi</span><strong style="font-weight:500;line-height:1.6">${escapeHTML(c.adres || 'Adres eklenmemiş.')}</strong></div>
         <div class="detail-item"><span>Sektör</span><strong>${escapeHTML(c.sektor || '—')}</strong></div>
+        <div class="detail-item"><span>Tescil Türü</span><strong>${escapeHTML(tescilOf(c))}</strong></div>
+        <div class="detail-item"><span>Sınıflar</span><strong>${escapeHTML(sinifText(c))}</strong></div>
+        <div class="detail-item"><span>Başvuru Sahibi</span><strong>${escapeHTML(c.sahipTuru || 'Şahıs')}</strong></div>
+        ${(c.sahipTuru || 'Şahıs') === 'Şahıs'
+          ? `<div class="detail-item"><span>Ad Soyad</span><strong>${escapeHTML(c.adSoyad || '—')}</strong></div>
+             <div class="detail-item"><span>TC Kimlik No</span><strong>${escapeHTML(c.tcNo || '—')}</strong></div>
+             <div class="detail-item"><span>Doğum Tarihi</span><strong>${c.dogumTarihi ? fmtDate(c.dogumTarihi) : '—'}</strong></div>`
+          : `<div class="detail-item"><span>Ticari Ünvan</span><strong>${escapeHTML(c.ticariUnvan || '—')}</strong></div>
+             <div class="detail-item"><span>Vergi No</span><strong>${escapeHTML(c.vergiNo || '—')}</strong></div>
+             <div class="detail-item"><span>Vergi Dairesi</span><strong>${escapeHTML(c.vergiDairesi || '—')}</strong></div>`}
         <div class="detail-item"><span>Sözleşme Tarihi</span><strong>${fmtDate(c.tarih)}</strong></div>
         <div class="detail-item"><span>Sözleşme Bitiş Tarihi</span><strong>${c.bitisTarihi ? fmtDate(c.bitisTarihi) : '—'}</strong></div>
         <div class="detail-item"><span>Süre Durumu</span><span class="expiry expiry--${getExpiryInfo(c).level}">${escapeHTML(getExpiryInfo(c).text)}</span></div>
@@ -1205,8 +1249,6 @@
         <div class="detail-item detail-item--full"><span>Notlar</span><strong style="font-weight:500;line-height:1.6">${escapeHTML(c.notlar || 'Not eklenmemiş.')}</strong></div>
       </div>`;
     $('#detailPayDebt').hidden = c.borc !== 'Borçlu';
-    $('#detailHarcPay').hidden = harcOf(c) !== 'Ödendi' || c.durum === 'Tamamlanan';
-    $('#detailHarcPay').textContent = c.durum === 'Başvuruda' ? '✅ Harç Onayla → Kontrolde' : '✅ Onayla → Tamamlanan';
     openOverlay('#detailOverlay');
   }
 
@@ -1278,6 +1320,9 @@
         <div class="print-doc__grid">
           <div class="print-doc__item"><span>Marka Adı</span><strong>${escapeHTML(c.markaAdi)}</strong></div>
           <div class="print-doc__item"><span>Sektör</span><strong>${escapeHTML(c.sektor || '—')}</strong></div>
+          <div class="print-doc__item"><span>Tescil Türü</span><strong>${escapeHTML(tescilOf(c))}</strong></div>
+          <div class="print-doc__item"><span>Sınıflar</span><strong>${escapeHTML(sinifText(c))}</strong></div>
+          <div class="print-doc__item"><span>Başvuru Sahibi</span><strong>${escapeHTML(c.sahipTuru || 'Şahıs')} · ${escapeHTML((c.sahipTuru || 'Şahıs') === 'Şahıs' ? (c.adSoyad || '—') : (c.ticariUnvan || '—'))}</strong></div>
           <div class="print-doc__item"><span>Başvuru Numarası</span><strong>${escapeHTML(c.basvuruNo || '—')}</strong></div>
           <div class="print-doc__item"><span>Marka Sahibi Telefonu</span><strong>${escapeHTML(c.telefon || '—')}</strong></div>
           <div class="print-doc__item"><span>Marka Sahibi Adresi</span><strong>${escapeHTML(c.adres || '—')}</strong></div>
@@ -1340,6 +1385,84 @@
     window.print();
   }
 
+  /* ---------- 16c. FİYAT TEKLİFİ ---------- */
+  function quoteData() {
+    return {
+      customer: $('#quoteCustomer').value.trim() || 'Müşteri',
+      phone: $('#quotePhone').value.trim(),
+      type: $('#quoteType').value,
+      classes: $('#quoteClasses').value.trim(),
+      fee: Number($('#quoteFee').value) || 0,
+      official: Number($('#quoteOfficial').value) || 0,
+      valid: $('#quoteValid').value.trim() || '15 gün',
+      note: $('#quoteNote').value.trim()
+    };
+  }
+  function quoteText(q) {
+    const total = q.fee + q.official;
+    return `Sayın ${q.customer},\n\n${q.type} hizmetimiz için fiyat teklifimiz aşağıdadır.\n` +
+      (q.classes ? `Sınıflar: ${q.classes}\n` : '') +
+      `Hizmet bedeli: ${money(q.fee)}\nResmi harç/ücret: ${money(q.official)}\nToplam: ${money(total)}\n\n` +
+      `Teklif geçerlilik süresi: ${q.valid}\n` +
+      (q.note ? `Not: ${q.note}\n` : '') +
+      `\nSaygılarımızla,\nYenilik Patent`;
+  }
+  function renderQuote() {
+    const q = quoteData();
+    const total = q.fee + q.official;
+    $('#quoteTotalBadge').textContent = money(total);
+    $('#quotePreview').innerHTML = `
+      <div class="quote-preview__head">
+        <img src="logo.svg" alt="Yenilik Patent" />
+        <div class="quote-preview__meta">Teklif No: YP-${todayISO().replace(/-/g, '')}<br />Tarih: ${fmtDate(todayISO())}<br />Geçerlilik: ${escapeHTML(q.valid)}</div>
+      </div>
+      <h3>FİYAT TEKLİFİ</h3>
+      <p class="quote-preview__sub">Sayın <b>${escapeHTML(q.customer)}</b> — ${escapeHTML(q.type)}</p>
+      <table>
+        <thead><tr><th>Hizmet</th><th>Açıklama</th><th>Tutar</th></tr></thead>
+        <tbody>
+          <tr><td>${escapeHTML(q.type)}</td><td>${q.classes ? 'Sınıflar: ' + escapeHTML(q.classes) : 'Standart başvuru'}</td><td>${money(q.fee)}</td></tr>
+          <tr><td>Resmi harç / ücret</td><td>Kurum ücretleri</td><td>${money(q.official)}</td></tr>
+        </tbody>
+      </table>
+      <div class="quote-preview__total"><span>TOPLAM</span><span>${money(total)}</span></div>
+      ${q.note ? `<div class="quote-preview__note">${escapeHTML(q.note)}</div>` : ''}
+      <div class="quote-preview__foot"><span>Yenilik Patent</span><span>Teklif, ${escapeHTML(q.valid)} süresince geçerlidir.</span></div>`;
+  }
+  function printQuote() {
+    const q = quoteData();
+    const total = q.fee + q.official;
+    $('#printArea').innerHTML = `<div class="print-doc">
+      <div class="print-doc__head"><img src="logo.svg" alt="Yenilik Patent" /><div class="print-doc__meta">Fiyat Teklifi<br />${fmtDate(todayISO())}</div></div>
+      <h1>FİYAT TEKLİFİ</h1>
+      <p class="print-doc__sub">Sayın ${escapeHTML(q.customer)} — ${escapeHTML(q.type)}</p>
+      <div class="print-doc__grid">
+        <div class="print-doc__item"><span>Tescil Türü</span><strong>${escapeHTML(q.type)}</strong></div>
+        <div class="print-doc__item"><span>Sınıflar</span><strong>${escapeHTML(q.classes || '—')}</strong></div>
+        <div class="print-doc__item"><span>Hizmet Bedeli</span><strong>${money(q.fee)}</strong></div>
+        <div class="print-doc__item"><span>Resmi Harç</span><strong>${money(q.official)}</strong></div>
+        <div class="print-doc__item"><span>Toplam</span><strong>${money(total)}</strong></div>
+        <div class="print-doc__item"><span>Geçerlilik</span><strong>${escapeHTML(q.valid)}</strong></div>
+      </div>
+      ${q.note ? `<div class="print-doc__notes"><span>NOT</span><p>${escapeHTML(q.note)}</p></div>` : ''}
+      <div class="print-doc__sign"><div>Yenilik Patent Yetkilisi</div><div>Müşteri Onayı</div></div>
+      <div class="print-doc__foot">Yenilik Patent · Bu tekliz panelden oluşturulmuştur.</div>
+    </div>`;
+    window.print();
+  }
+  async function copyQuote() {
+    const text = quoteText(quoteData());
+    try { await navigator.clipboard.writeText(text); toast('success', 'Metin kopyalandı', 'Teklif metnini müşteriye yapıştırabilirsiniz.'); }
+    catch (e) { toast('error', 'Kopyalanamadı', 'Tarayıcı izin vermedi; metni elle seçebilirsiniz.'); }
+  }
+  function sendQuoteWhatsApp() {
+    const q = quoteData();
+    if (!q.phone) { toast('error', 'Telefon yok', 'Gönderim için müşteri telefonunu girin.'); return; }
+    const url = `https://wa.me/${waNumber(q.phone)}?text=${encodeURIComponent(quoteText(q))}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    toast('success', 'WhatsApp açılıyor', 'Fiyat teklifi mesajı hazırlandı.');
+  }
+
   /* ---------- 17. ONAY MODALI ---------- */
   function askConfirm(title, text, action) {
     $('#confirmTitle').textContent = title;
@@ -1360,7 +1483,7 @@
     $('#animSwitch').checked = state.settings.animations;
     $('#desktopNotifSwitch').checked = !!state.settings.desktopNotif;
     $('#harcRemindDays').value = String(state.settings.harcRemindDays || 7);
-    $('#contractRemindDays').value = String(state.settings.contractRemindDays || 30);
+    $('#contractRemindDays').value = String(state.settings.contractRemindDays || 180);
     $('#dedupeSwitch').checked = state.settings.importUpdate !== false;
     updateNotifStatus();
     updateCloudStatus();
@@ -1414,7 +1537,7 @@
   }
 
   /* ---------- 19b. CSV / EXCEL İŞLEMLERİ ---------- */
-  const CSV_HEADERS = ['Marka Adı', 'Başvuru No', 'Telefon', 'Adres', 'Sektör', 'Sözleşme Tarihi', 'Bitiş Tarihi', 'Durum', 'Harç Durumu', 'Harç Son Ödeme', 'Ödeme Durumu', 'Borç Durumu', 'Tutar', 'Notlar'];
+  const CSV_HEADERS = ['Marka Adı', 'Başvuru No', 'Telefon', 'Adres', 'Sektör', 'Tescil Türü', 'Sınıflar', 'Başvuru Sahibi', 'Ad Soyad', 'TC No', 'Doğum Tarihi', 'Ticari Ünvan', 'Vergi No', 'Vergi Dairesi', 'Sözleşme Tarihi', 'Bitiş Tarihi', 'Durum', 'Harç Durumu', 'Harç Son Ödeme', 'Ödeme Durumu', 'Borç Durumu', 'Tutar', 'Notlar'];
   const csvCell = (v) => {
     const s = v == null ? '' : String(v);
     return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -1433,7 +1556,10 @@
   function contractsToCSV(list) {
     const rows = [CSV_HEADERS.join(';')];
     list.forEach(c => rows.push([
-      c.markaAdi, excelText(c.basvuruNo), excelText(c.telefon), c.adres, c.sektor, c.tarih, c.bitisTarihi,
+      c.markaAdi, excelText(c.basvuruNo), excelText(c.telefon), c.adres, c.sektor,
+      tescilOf(c), sinifOf(c).join(', '), c.sahipTuru || 'Şahıs', c.adSoyad || '', c.tcNo || '',
+      c.dogumTarihi || '', c.ticariUnvan || '', c.vergiNo || '', c.vergiDairesi || '',
+      c.tarih, c.bitisTarihi,
       c.durum, harcOf(c), c.harcSonOdeme, c.odeme, c.borc, c.tutar, c.notlar
     ].map(csvCell).join(';')));
     return '\uFEFF' + rows.join('\r\n');
@@ -1489,19 +1615,26 @@
   function normalizeRow(get) {
     const marka = get('marka');
     if (!marka) return null;
-    const durum = get('durum');
+    const harc = get('harc') === 'Ödendi' ? 'Ödendi' : 'Ödenmedi';
+    const rawDurum = get('durum');
+    const durum = harc === 'Ödendi' ? 'Tamamlanan' : (['Başvuruda', 'Kontrolde'].includes(rawDurum) ? rawDurum : 'Başvuruda');
     let telefon = get('telefon');
     if (/^5\d{9}$/.test(telefon)) telefon = '0' + telefon;
     let tutar = get('tutar');
     if (tutar.includes(',') && tutar.includes('.')) tutar = tutar.replace(/\./g, '').replace(',', '.');
     else tutar = tutar.replace(',', '.');
+    const tescil = get('tescil');
     return {
       id: uid(), markaAdi: marka,
       basvuruNo: get('basvuru'), telefon,
       adres: get('adres'), sektor: get('sektor'),
+      tescilTuru: ['Marka Tescili', 'Tasarım Tescili', 'Faydalı Model Tescili', 'Patent Tescili'].includes(tescil) ? tescil : 'Marka Tescili',
+      siniflar: get('siniflar').split(/[^\d]+/).map(Number).filter(n => n >= 1 && n <= 45),
+      sahipTuru: get('sahip') === 'Şirket' ? 'Şirket' : 'Şahıs',
+      adSoyad: get('adSoyad'), tcNo: get('tcNo'), dogumTarihi: normalizeDate(get('dogum')),
+      ticariUnvan: get('unvan'), vergiNo: get('vergiNo'), vergiDairesi: get('vergiDaire'),
       tarih: normalizeDate(get('tarih')), bitisTarihi: normalizeDate(get('bitis')),
-      durum: ['Başvuruda', 'Kontrolde', 'Tamamlanan'].includes(durum) ? durum : 'Başvuruda',
-      harc: get('harc') === 'Ödendi' ? 'Ödendi' : 'Ödenmedi',
+      durum, harc,
       harcSonOdeme: normalizeDate(get('harcTarih')),
       odeme: get('odeme') === 'Alınmadı' ? 'Alınmadı' : 'Alındı',
       borc: get('borc') === 'Borçlu' ? 'Borçlu' : 'Borçlu Değil',
@@ -1548,6 +1681,13 @@
           telefon: find(['telefon', 'tel']),
           adres: find(['adres']),
           sektor: find(['sektör', 'sektor']),
+          tescil: find(['tescil türü', 'tescil turu', 'tescil']),
+          siniflar: find(['sınıflar', 'siniflar', 'sınıf']),
+          sahip: find(['başvuru sahibi', 'sahip türü', 'sahip']),
+          adSoyad: find(['ad soyad']), tcNo: find(['tc no', 'tc kimlik no']),
+          dogum: find(['doğum tarihi', 'dogum tarihi']),
+          unvan: find(['ticari ünvan', 'ticari unvan', 'ünvan']),
+          vergiNo: find(['vergi no']), vergiDaire: find(['vergi dairesi']),
           tarih: find(['sözleşme tarihi', 'tarih']),
           bitis: find(['bitiş tarihi', 'bitis tarihi', 'bitiş']),
           durum: find(['durum', 'sözleşme durumu']),
@@ -1644,16 +1784,19 @@
     return s;
   }
   function buildSheetXML(list) {
-    const widths = [20, 18, 16, 26, 20, 14, 14, 14, 16, 16, 14, 14, 12, 30];
+    const widths = [20, 18, 16, 26, 20, 20, 18, 14, 16, 16, 14, 22, 16, 18, 14, 14, 14, 16, 16, 14, 14, 12, 30];
     const cols = '<cols>' + widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>';
     const head = `<row r="1">${CSV_HEADERS.map((h, i) => `<c r="${colRef(i)}1" t="inlineStr"><is><t>${xesc(h)}</t></is></c>`).join('')}</row>`;
     const rows = list.map((c, i) => {
-      const vals = [c.markaAdi, c.basvuruNo, c.telefon, c.adres, c.sektor, c.tarih, c.bitisTarihi,
+      const vals = [c.markaAdi, c.basvuruNo, c.telefon, c.adres, c.sektor,
+        tescilOf(c), sinifOf(c).join(', '), c.sahipTuru || 'Şahıs', c.adSoyad || '', c.tcNo || '',
+        c.dogumTarihi || '', c.ticariUnvan || '', c.vergiNo || '', c.vergiDairesi || '',
+        c.tarih, c.bitisTarihi,
         c.durum, harcOf(c), c.harcSonOdeme, c.odeme, c.borc, c.tutar, c.notlar];
       const rn = i + 2;
       const cells = vals.map((v, j) => {
         const ref = colRef(j) + rn;
-        if (j === 12) return `<c r="${ref}"><v>${Number(v) || 0}</v></c>`;
+        if (j === 21) return `<c r="${ref}"><v>${Number(v) || 0}</v></c>`;
         return `<c r="${ref}" t="inlineStr"><is><t>${xesc(v)}</t></is></c>`;
       }).join('');
       return `<row r="${rn}">${cells}</row>`;
@@ -1687,6 +1830,9 @@
   /* ---------- 19b-2. METİN (TXT) YEDEK & PDF ---------- */
   const TXT_LABELS = {
     marka: 'Marka Adı', basvuru: 'Başvuru No', telefon: 'Telefon', adres: 'Adres', sektor: 'Sektör',
+    tescil: 'Tescil Türü', siniflar: 'Sınıflar', sahip: 'Başvuru Sahibi',
+    adSoyad: 'Ad Soyad', tcNo: 'TC No', dogum: 'Doğum Tarihi',
+    unvan: 'Ticari Ünvan', vergiNo: 'Vergi No', vergiDaire: 'Vergi Dairesi',
     tarih: 'Sözleşme Tarihi', bitis: 'Bitiş Tarihi', durum: 'Durum', harc: 'Harç Durumu',
     harcTarih: 'Harç Son Ödeme', odeme: 'Ödeme Durumu', borc: 'Borç Durumu', tutar: 'Tutar', notlar: 'Notlar'
   };
@@ -1698,6 +1844,9 @@
     const blocks = list.map(c => {
       const values = {
         marka: c.markaAdi, basvuru: c.basvuruNo, telefon: c.telefon, adres: c.adres, sektor: c.sektor,
+        tescil: tescilOf(c), siniflar: sinifOf(c).join(', '), sahip: c.sahipTuru || 'Şahıs',
+        adSoyad: c.adSoyad || '', tcNo: c.tcNo || '', dogum: c.dogumTarihi || '',
+        unvan: c.ticariUnvan || '', vergiNo: c.vergiNo || '', vergiDaire: c.vergiDairesi || '',
         tarih: c.tarih, bitis: c.bitisTarihi, durum: c.durum, harc: harcOf(c),
         harcTarih: c.harcSonOdeme, odeme: c.odeme, borc: c.borc, tutar: c.tutar, notlar: c.notlar
       };
@@ -1846,6 +1995,13 @@
       telefon: find(['telefon', 'tel']),
       adres: find(['adres']),
       sektor: find(['sektör', 'sektor']),
+      tescil: find(['tescil türü', 'tescil turu', 'tescil']),
+      siniflar: find(['sınıflar', 'siniflar', 'sınıf']),
+      sahip: find(['başvuru sahibi', 'sahip türü', 'sahip']),
+      adSoyad: find(['ad soyad']), tcNo: find(['tc no', 'tc kimlik no']),
+      dogum: find(['doğum tarihi', 'dogum tarihi']),
+      unvan: find(['ticari ünvan', 'ticari unvan', 'ünvan']),
+      vergiNo: find(['vergi no']), vergiDaire: find(['vergi dairesi']),
       tarih: find(['sözleşme tarihi', 'tarih']),
       bitis: find(['bitiş tarihi', 'bitis tarihi', 'bitiş']),
       durum: find(['durum', 'sözleşme durumu']),
@@ -1990,9 +2146,7 @@
       const btn = e.target.closest('[data-wa]');
       if (btn) { openWhatsApp(btn.dataset.wa); return; }
       const debtBtn = e.target.closest('[data-paydebt]');
-      if (debtBtn) { payDebt(debtBtn.dataset.paydebt); return; }
-      const harcBtn = e.target.closest('[data-harcpay]');
-      if (harcBtn) approveHarc(harcBtn.dataset.harcpay);
+      if (debtBtn) { payDebt(debtBtn.dataset.paydebt); }
     });
 
     // Harç bilgisi kaydetme
@@ -2003,7 +2157,7 @@
       if (!c) { toast('error', 'Sözleşme seçilmedi', 'Lütfen bir sözleşme seçin.'); return; }
       c.harc = $('#harcDurum').value;
       c.harcSonOdeme = $('#harcTarih').value;
-      if (c.harc === 'Ödenmedi' && c.durum === 'Tamamlanan') c.durum = 'Kontrolde';
+      c.durum = c.harc === 'Ödendi' ? 'Tamamlanan' : 'Kontrolde';
       c.updatedAt = new Date().toISOString();
       saveContracts();
       renderAll();
@@ -2122,6 +2276,16 @@
     });
     $('#viewAllBtn').addEventListener('click', () => switchView('contracts'));
 
+    // Fiyat teklifi
+    $('#quoteForm').addEventListener('input', renderQuote);
+    $('#quoteForm').addEventListener('submit', e => e.preventDefault());
+    $('#quotePrint').addEventListener('click', printQuote);
+    $('#quoteCopy').addEventListener('click', copyQuote);
+    $('#quoteWhatsapp').addEventListener('click', sendQuoteWhatsApp);
+
+    // Sözleşme formu: sahip türü alanları
+    $('#sahipTuru').addEventListener('change', e => applyOwnerFields(e.target.value));
+
     // Modal
     $('#contractForm').addEventListener('submit', submitForm);
     $('#contractForm').addEventListener('input', saveDraft);
@@ -2145,7 +2309,6 @@
     });
     $('#detailPrint').addEventListener('click', () => { if (state.viewId) printContract(state.viewId); });
     $('#detailPayDebt').addEventListener('click', () => { if (state.viewId) payDebt(state.viewId); });
-    $('#detailHarcPay').addEventListener('click', () => { if (state.viewId) approveHarc(state.viewId); });
     $('#detailPay').addEventListener('click', () => {
       if (!state.viewId) return;
       togglePayment(state.viewId);
@@ -2194,6 +2357,7 @@
     $('#paymentFilter').addEventListener('change', e => { state.filters.odeme = e.target.value; renderTable(); });
     $('#debtFilter').addEventListener('change', e => { state.filters.borc = e.target.value; renderTable(); });
     $('#expiryFilter').addEventListener('change', e => { state.filters.sure = e.target.value; renderTable(); });
+    $('#tescilFilter').addEventListener('change', e => { state.filters.tescil = e.target.value; renderTable(); });
 
     // Sıralama
     $$('[data-sort]').forEach(th => th.addEventListener('click', () => {
@@ -2264,6 +2428,7 @@
     if (window.innerWidth <= 900) $('#sidebar').classList.add('collapsed');
     applySettings();
     $('#rememberMe').checked = !!state.settings.rememberMe;
+    renderSinifCheckboxes();
     bindEvents();
     renderAll();
     renderUserList();

@@ -98,6 +98,12 @@
           </span>
           <span>Kullanım Kılavuzu</span>
         </button>
+        <button class="nav__item" data-view="quote">
+          <span class="nav__icon">
+            <svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-9 13H7v-2h4v2zm6-4H7V9h10v2zm0-4H7V5h10v2z"/></svg>
+          </span>
+          <span>Fiyat Teklifi</span>
+        </button>
         <button class="nav__item" data-view="settings" data-perm="admin">
           <span class="nav__icon">
             <svg viewBox="0 0 24 24"><path d="M19.14 12.94a7.5 7.5 0 0 0 .05-.94 7.5 7.5 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.7 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.42.34.68.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.26.12.54.02.68-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.06-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
@@ -365,6 +371,13 @@
                   <option value="Borçlu">Borçlu</option>
                   <option value="Borçlu Değil">Borçlu Değil</option>
                 </select>
+                <select class="select" id="tescilFilter" aria-label="Tescil türü filtresi">
+                  <option value="">Tüm Tescil Türleri</option>
+                  <option value="Marka Tescili">Marka Tescili</option>
+                  <option value="Tasarım Tescili">Tasarım Tescili</option>
+                  <option value="Faydalı Model Tescili">Faydalı Model Tescili</option>
+                  <option value="Patent Tescili">Patent Tescili</option>
+                </select>
                 <select class="select" id="expiryFilter" aria-label="Süre filtresi">
                   <option value="">Tüm Süreler</option>
                   <option value="expired">Süresi Dolanlar</option>
@@ -380,7 +393,7 @@
               <label class="bulk-check"><input type="checkbox" id="selectAllContracts" /> <span>Tümünü seç</span></label>
               <span class="bulk-count" id="contractSelectedCount">0 kayıt seçili</span>
               <div class="bulk-actions">
-                <button class="btn btn--outline bulk-mini" id="bulkHarcBtn" data-perm="write">✅ Harç Onayla</button>
+                <button class="btn btn--outline bulk-mini" id="bulkHarcBtn" data-perm="write">💰 Harç Ödendi Yap</button>
                 <button class="btn btn--outline bulk-mini" id="bulkDebtBtn" data-perm="write">💳 Borç Ödendi</button>
                 <button class="btn btn--outline bulk-mini" id="bulkCsvBtn">⬇ CSV</button>
                 <button class="btn btn--danger bulk-mini" id="bulkDeleteBtn" data-perm="admin">🗑 Sil</button>
@@ -401,7 +414,7 @@
                     <th>Durum</th>
                     <th>Ödeme</th>
                     <th>Borç</th>
-                    <th>Notlar</th>
+                    <th>Tescil / Sınıflar</th>
                     <th class="th-actions">İşlemler</th>
                   </tr>
                 </thead>
@@ -713,8 +726,9 @@
                 <select class="select" id="contractRemindDays">
                   <option value="7">7 gün önce</option>
                   <option value="15">15 gün önce</option>
-                  <option value="30" selected>30 gün önce</option>
+                  <option value="30">30 gün önce</option>
                   <option value="60">60 gün önce</option>
+                  <option value="180" selected>6 ay önce</option>
                 </select>
               </div>
               <div class="setting-row">
@@ -723,6 +737,39 @@
               </div>
             </article>
           </div>
+        </section>
+
+        <!-- ======================= GÖRÜNÜM: FİYAT TEKLİFİ ======================= -->
+        <section class="view" id="view-quote">
+          <article class="panel" data-animate="1">
+            <div class="panel__head"><div><h2>📝 Fiyat Teklifi Hazırla</h2><p>Bilgileri doldurun, müşteriye göndermeye hazır teklifi oluşturun</p></div></div>
+            <form id="quoteForm" class="quote-form">
+              <div class="field"><label for="quoteCustomer">Müşteri / Marka Adı</label><input type="text" id="quoteCustomer" placeholder="Örn. Ayaz Yazılım" required /></div>
+              <div class="field"><label for="quotePhone">Telefon</label><input type="tel" id="quotePhone" placeholder="05XX XXX XX XX" /></div>
+              <div class="field">
+                <label for="quoteType">Tescil Türü</label>
+                <select id="quoteType">
+                  <option>Marka Tescili</option><option>Tasarım Tescili</option>
+                  <option>Faydalı Model Tescili</option><option>Patent Tescili</option>
+                </select>
+              </div>
+              <div class="field"><label for="quoteClasses">Sınıflar</label><input type="text" id="quoteClasses" placeholder="Örn. 9, 35, 42" /></div>
+              <div class="field"><label for="quoteFee">Hizmet Bedeli (₺)</label><input type="number" id="quoteFee" min="0" step="0.01" value="5000" /></div>
+              <div class="field"><label for="quoteOfficial">Resmi Harç / Ücret (₺)</label><input type="number" id="quoteOfficial" min="0" step="0.01" value="0" /></div>
+              <div class="field"><label for="quoteValid">Geçerlilik</label><input type="text" id="quoteValid" value="15 gün" /></div>
+              <div class="field field--full"><label for="quoteNote">Açıklama</label><textarea id="quoteNote" rows="2" placeholder="Teklife eklenecek notlar..."></textarea></div>
+              <div class="quote-form__actions">
+                <button type="button" class="btn btn--primary" id="quotePrint">🖨 PDF / Yazdır</button>
+                <button type="button" class="btn btn--success" id="quoteWhatsapp">💬 WhatsApp ile Gönder</button>
+                <button type="button" class="btn btn--outline" id="quoteCopy">📋 Metni Kopyala</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="panel">
+            <div class="panel__head"><div><h2>Teklif Önizlemesi</h2><p>Müşterinin göreceği görünüm</p></div><span class="badge badge--blue" id="quoteTotalBadge">0 ₺</span></div>
+            <div class="quote-preview" id="quotePreview"></div>
+          </article>
         </section>
 
         <!-- ======================= GÖRÜNÜM: KULLANIM KILAVUZU ======================= -->
@@ -748,7 +795,7 @@
               <div class="guide-step"><span class="guide-step__num">1</span><div><strong>Giriş yapın</strong><p>Açılış ekranında kullanıcı adınızı ve şifrenizi yazın. Yöneticiler: <b>Onur</b> veya <b>Dilek</b>.</p></div></div>
               <div class="guide-step"><span class="guide-step__num">2</span><div><strong>Yeni sözleşme ekleyin</strong><p>Sağ üstteki <b>+ Yeni Sözleşme</b> butonuna basın. Marka adı ve tarih zorunludur; telefon, adres, sektör ve harç bilgilerini de doldurun.</p></div></div>
               <div class="guide-step"><span class="guide-step__num">3</span><div><strong>Harç bilgisini girin</strong><p><b>Harç Takibi</b> sekmesinden harç ödenip ödenmediğini ve son ödeme tarihini yazın. Harç "Ödenmedi" ise onay butonu görünmez.</p></div></div>
-              <div class="guide-step"><span class="guide-step__num">4</span><div><strong>İki aşamada onaylayın</strong><p>Harç ödenince <b>Onayla → Kontrolde</b>, kontrol tamamlanınca <b>Onayla → Tamamlanan</b> butonuna basın.</p></div></div>
+              <div class="guide-step"><span class="guide-step__num">4</span><div><strong>Otomatik tamamlanır</strong><p>Harç durumu <b>Ödendi</b> yapıldığında sözleşme ek onaya gerek kalmadan <b>Tamamlanan</b> olur.</p></div></div>
               <div class="guide-step"><span class="guide-step__num">5</span><div><strong>Takip edin</strong><p>Ana ekrandaki uyarılar, çan ikonundaki bildirimler ve Harç Takibi listesi size hangi işlerin beklediğini gösterir.</p></div></div>
             </div>
           </article>
@@ -758,11 +805,11 @@
             <div class="guide-flow">
               <div class="flow-box flow-box--start"><strong>Başvuruda</strong><span>Yeni sözleşmeler burada açılır.</span></div>
               <span class="flow-arrow">➜</span>
-              <div class="flow-box flow-box--check"><strong>Kontrolde</strong><span>Harç "Ödendi" yapılıp onaylanınca buraya geçilir.</span></div>
+              <div class="flow-box flow-box--check"><strong>Kontrolde</strong><span>Harç ödenene kadar bekleyen işler.</span></div>
               <span class="flow-arrow">➜</span>
-              <div class="flow-box flow-box--done"><strong>Tamamlanan</strong><span>Kontrol onayı verilince iş tamamlanır.</span></div>
+              <div class="flow-box flow-box--done"><strong>Tamamlanan</strong><span>Harç "Ödendi" yapılınca otomatik geçilir.</span></div>
             </div>
-            <p class="guide-note">⚠️ Harç <b>Ödenmedi</b> ise onay butonu görünmez. Harç ödendi işaretlenmeden <b>Tamamlanan</b> seçilirse panel sizi <b>Kontrolde</b> bırakır.</p>
+            <p class="guide-note">⚠️ Artık <b>ek onay butonu yok</b>. Harç Takibi'nden harcı "Ödendi" yapmanız yeterli; sözleşme kendiliğinden Tamamlanan olur.</p>
           </article>
 
           <div class="guide-grid" id="guideGrid">
@@ -778,9 +825,22 @@
             </article>
 
             <article class="panel guide-card" data-animate="5">
+              <div class="guide-card__icon">📝</div><h3>Fiyat Teklifi</h3>
+              <p>Müşteriye göndermeye hazır teklif oluşturun.</p>
+              <ul>
+                <li>Müşteri, telefon, tescil türü, sınıflar ve ücretleri doldurun.</li>
+                <li>Önizleme anında güncellenir; <b>PDF/Yazdır</b> ile kaydedin.</li>
+                <li><b>WhatsApp ile Gönder</b> hazır mesajı açar; <b>Metni Kopyala</b> ile e-postaya yapıştırabilirsiniz.</li>
+              </ul>
+            </article>
+
+            <article class="panel guide-card" data-animate="5">
               <div class="guide-card__icon">📄</div><h3>Sözleşmeler</h3>
               <p>Tüm kayıtların listesi. Ekleme, düzenleme, silme ve hızlı işlemler burada.</p>
               <ul>
+                <li><b>Tescil türü:</b> Marka, Tasarım, Faydalı Model veya Patent; ayrı filtrelenebilir.</li>
+                <li><b>Sınıflar:</b> 1–35 ticaret, 35–45 hizmet sınıfları; çoklu seçilebilir.</li>
+                <li><b>Başvuru sahibi:</b> Şahıs (ad soyad / TC / doğum tarihi) veya Şirket (ünvan / vergi no / vergi dairesi).</li>
                 <li><b>+ Yeni Sözleşme:</b> Yeni kayıt açar (yeni kayıtlar otomatik Başvuruda başlar).</li>
                 <li><b>Göz (👁):</b> Detayları gösterir; sektör, adres, notlar burada görünür.</li>
                 <li><b>🖨 PDF:</b> Sözleşme bilgi formunu yazdırır / PDF kaydeder.</li>
@@ -820,8 +880,8 @@
               <ul>
                 <li>Üstteki formdan sözleşme seçin, harç durumunu ve son ödeme tarihini girin.</li>
                 <li>Listede her satırın harç durumunu ve tarihini doğrudan değiştirebilirsiniz.</li>
-                <li>Harç <b>Ödenmedi</b> ise onay butonu görünmez; sözleşme <b>Başvuruda</b> bekler.</li>
-                <li><b>✅ Onayla:</b> Harç ödendiyse Başvuruda → Kontrolde, sonra Kontrolde → Tamamlanan yapar.</li>
+                <li>Harç <b>Ödenmedi</b> ise sözleşme Kontrolde bekler.</li>
+                <li>Harç <b>Ödendi</b> yapıldığında sözleşme otomatik <b>Tamamlanan</b> olur; ayrıca onay gerekmez.</li>
                 <li>Kutuları işaretleyip <b>📢 Toplu WhatsApp Hatırlatması</b> gönderebilirsiniz.</li>
               </ul>
             </article>
@@ -957,13 +1017,67 @@
           </div>
 
           <div class="field">
+            <label for="tescilTuru">Tescil Türü</label>
+            <select id="tescilTuru" name="tescilTuru">
+              <option value="Marka Tescili">Marka Tescili</option>
+              <option value="Tasarım Tescili">Tasarım Tescili</option>
+              <option value="Faydalı Model Tescili">Faydalı Model Tescili</option>
+              <option value="Patent Tescili">Patent Tescili</option>
+            </select>
+          </div>
+
+          <div class="field field--full">
+            <label for="sahipTuru">Başvuru Sahibi</label>
+            <select id="sahipTuru" name="sahipTuru">
+              <option value="Şahıs">Şahıs</option>
+              <option value="Şirket">Şirket</option>
+            </select>
+          </div>
+
+          <div class="field owner-block" data-owner="Şahıs">
+            <label for="adSoyad">Ad Soyad</label>
+            <input type="text" id="adSoyad" name="adSoyad" placeholder="Ad ve soyad" maxlength="80" />
+          </div>
+          <div class="field owner-block" data-owner="Şahıs">
+            <label for="tcNo">TC Kimlik No</label>
+            <input type="text" id="tcNo" name="tcNo" placeholder="11 haneli" maxlength="11" inputmode="numeric" />
+          </div>
+          <div class="field owner-block" data-owner="Şahıs">
+            <label for="dogumTarihi">Doğum Tarihi</label>
+            <input type="date" id="dogumTarihi" name="dogumTarihi" />
+          </div>
+          <div class="field owner-block" data-owner="Şirket">
+            <label for="ticariUnvan">Ticari Ünvan</label>
+            <input type="text" id="ticariUnvan" name="ticariUnvan" placeholder="Şirket ünvanı" maxlength="120" />
+          </div>
+          <div class="field owner-block" data-owner="Şirket">
+            <label for="vergiNo">Vergi No</label>
+            <input type="text" id="vergiNo" name="vergiNo" placeholder="Vergi kimlik no" maxlength="20" />
+          </div>
+          <div class="field owner-block" data-owner="Şirket">
+            <label for="vergiDairesi">Vergi Dairesi</label>
+            <input type="text" id="vergiDairesi" name="vergiDairesi" placeholder="Vergi dairesi" maxlength="80" />
+          </div>
+
+          <div class="field field--full">
+            <label>Sınıflar (birden fazla seçilebilir)</label>
+            <div class="sinif-grup">
+              <div class="sinif-grup__baslik">Ticaret sınıfları (1–35)</div>
+              <div class="sinif-listesi" id="sinifTicaret"></div>
+              <div class="sinif-grup__baslik">Hizmet sınıfları (35–45)</div>
+              <div class="sinif-listesi" id="sinifHizmet"></div>
+            </div>
+            <span class="field__hint">Seçilen sınıflar sözleşme ve teklifte görünür.</span>
+          </div>
+
+          <div class="field">
             <label for="durum">Sözleşme Durumu <span class="req">*</span></label>
             <select id="durum" name="durum" required>
               <option value="Başvuruda">Başvuruda</option>
               <option value="Kontrolde">Kontrolde</option>
               <option value="Tamamlanan">Tamamlanan</option>
             </select>
-            <span class="field__hint">Yeni sözleşmeler Başvuruda başlar; harç onayıyla Kontrolde, sonra Tamamlanan olur.</span>
+            <span class="field__hint">Harç "Ödendi" yapıldığında sözleşme otomatik Tamamlanan olur.</span>
           </div>
 
           <div class="field">
@@ -972,7 +1086,7 @@
               <option value="Ödenmedi">Harç Ödenmedi</option>
               <option value="Ödendi">Harç Ödendi</option>
             </select>
-            <span class="field__hint">Harç ödenmeden Tamamlanan'a geçilemez.</span>
+            <span class="field__hint">Harç ödendiğinde ek onaya gerek yoktur.</span>
           </div>
 
           <div class="field">
@@ -1031,7 +1145,6 @@
         <button class="btn btn--outline" id="detailPrint">🖨 PDF / Yazdır</button>
         <button type="button" class="btn btn--outline" id="detailPay" data-perm="write">💰 Ödeme Durumu</button>
         <button type="button" class="btn btn--success" id="detailPayDebt" data-perm="write">💳 Borç Ödendi</button>
-        <button type="button" class="btn btn--outline" id="detailHarcPay" data-perm="write">✅ Harç Ödemesini Onayla</button>
         <button type="button" class="btn btn--ghost" id="detailCloseBtn">Kapat</button>
         <button type="button" class="btn btn--primary" id="detailEdit" data-perm="write">✎ Düzenle</button>
       </div>

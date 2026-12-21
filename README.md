@@ -77,9 +77,10 @@ Firebase yapılandırması boşsa site eskisi gibi **yerel modda** çalışır; 
 **Başvuruda → Kontrolde → Tamamlanan**
 
 1. Yeni sözleşme otomatik `Başvuruda` açılır.
-2. Harç durumu `Ödendi` yapılır → `Onayla → Kontrolde`.
-3. Kontrol tamamlanır → `Onayla → Tamamlanan`.
-4. Harç `Ödenmedi` ise onay butonu görünmez.
+2. Harç `Ödenmedi` ise kayıt Kontrolde bekler.
+3. Harç `Ödendi` yapılır → sözleşme **ek onaya gerek kalmadan** `Tamamlanan` olur.
+
+Ek alanlar: tescil türü (Marka / Tasarım / Faydalı Model / Patent), çoklu sınıf seçimi (1–35 ticaret, 35–45 hizmet), başvuru sahibi türü (Şahıs: ad soyad / TC / doğum tarihi; Şirket: ticari ünvan / vergi no / vergi dairesi). Sözleşme bitiş uyarısı varsayılan olarak 6 ay önce gelir. Ayrıca **Fiyat Teklifi** sayfasından müşteriye PDF/WhatsApp/e-posta için hazır teklif oluşturulur.
 
 ## Tarayıcı
 
